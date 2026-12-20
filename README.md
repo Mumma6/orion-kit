@@ -1,192 +1,55 @@
-# 🚀 Orion Kit
+# Orion Kit
 
-**Production-ready SaaS template** with authentication, payments, analytics, and everything a modern project needs. Perfect for learning modern full‑stack development or starting your next project.
+A TypeScript SaaS starter with a server-rendered React workspace, local PostgreSQL, Better Auth and optional Stripe subscriptions. One Node process serves the site, dashboard, docs and webhook. No cloud accounts required for local development.
 
-[Docs](https://orion-kit-docs.vercel.app/) • [Getting Started](https://orion-kit-docs.vercel.app/getting-started/) • [Architecture](https://orion-kit-docs.vercel.app/architecture/overview) • [Blog](https://dev.to/martinpersson/orion-kit-production-ready-typescript-monorepo-for-modern-saas-applications-27pj)
+## Start locally
 
-> If this saves you time, please ⭐ the repo.
+Use this template on GitHub and clone your copy. Install Node 24 LTS (24.15 or newer), pnpm 10.34.10 and Docker with Compose v2. For an existing local PostgreSQL 16 instance, follow [the database setup](docs/start.md) before running setup.
 
-## 🎯 What's Included
-
-**Apps:**
-
-- 🌐 **Landing Page** (`web`) — Marketing site
-- 📊 **Dashboard** (`app`) — Admin app with tasks, billing, analytics & TanStack Query
-- 🔌 **Serverless API** (`api`) — Next.js 15 Route Handlers with Zod validation
-- 📚 **Documentation** (`docs`) — Astro‑powered docs with Starlight
-
-**Features:**
-
-- ⚡ **Monorepo** — Turborepo for fast builds and caching
-- 🔐 **Authentication** — Custom JWT with protected routes & bcrypt
-- 🗄️ **Database** — Neon Postgres + Drizzle ORM with drizzle‑zod
-- 🔄 **Data Fetching** — TanStack Query with optimistic updates
-- 💳 **Payments** — Stripe subscriptions + webhooks
-- 📧 **Email** — Resend with React Email templates
-- 🎨 **UI** — shadcn/ui + Tailwind CSS v4 + Radix UI primitives
-- 📊 **Analytics** — PostHog tracking + Axiom logging
-- ⚙️ **Jobs** — Serverless cron by default; Trigger.dev background tasks
-- 🧪 **Testing** — Vitest unit tests + Playwright E2E
-- 📝 **Forms** — React Hook Form + Zod validation
-- 🌗 **Theming** — Dark mode with next‑themes
-
-**Type‑safe stack:** Database Schema → Auto‑generated Types → Shared Packages → API → Frontend
-
-### Why this structure
-
-- **Separation of concerns** — clear boundaries between UI, domain, and data reduce coupling and increase clarity.
-- **Layered & modular** — features are encapsulated in layers/modules, making refactors and tech swaps low-risk.
-- **Monorepo with shared packages** — reusable types/utilities/components drive consistency and avoid duplication.
-- **End-to-end type safety** — a single source of truth for models cuts errors and surfaces issues at compile time.
-- **Portability & future-proofing** — parts can be moved, replaced, or scaled without disrupting the rest.
-- **Developer experience & speed** — monorepo caching, one-command flows, and a predictable layout.
-- **Testability & observability** — isolated interfaces make unit/E2E testing and logging/monitoring straightforward.
-- **Team-friendly ownership** — clear package boundaries enable independent changes without blocking others.
-
-## ⚡ Quick Start
-
-```bash
-# 1) Use this template or clone
-git clone https://github.com/YOUR-USERNAME/your-project-name
-cd your-project-name
-pnpm install
-
-# 2) Set up environment variables (see below)
-
-# 3) Initialize database
-pnpm db:push
-
-# 4) Start everything
+```sh
+pnpm install --frozen-lockfile
+pnpm setup:local
 pnpm dev
 ```
 
-> Optional: Rename “orion-kit” to your own project name in `package.json`, docs, env files, and the repo name.
+Open http://127.0.0.1:3000 in a browser with JavaScript enabled. Choose Create account, use a synthetic email and open the local inbox. Verify your address, sign in, create a task and reload. The same account works after a restart. Local inbox messages are visible to other users of this machine. Never expose the development server.
 
-**Apps running:**
+Setup generates `.env`, starts PostgreSQL on loopback port 54329 and migrates `orion_local` and `orion_test`. Run it again after updates. No default credentials or seeded accounts. Stop the containers with `docker compose stop`.
 
-- 🌐 **Landing:** http://localhost:3000
-- 📊 **Dashboard:** http://localhost:3001
-- 🔌 **API:** http://localhost:3002
-- 🎨 **Studio:** https://local.drizzle.studio?port=3003
-- 📚 **Docs:** http://localhost:3004
+**Upgrading an existing project?** Read the [migration guide](docs/migration.md) before connecting a database. The old Drizzle journal is incomplete. This release intentionally retires bearer clients and the separate API host.
 
-## 🔧 What You Need
+## Contributor checks
 
-**Required accounts** (all have generous free tiers):
-
-| Service                        | Purpose   | Free Tier |
-| ------------------------------ | --------- | --------- |
-| [Neon](https://neon.tech)      | Database  | 0.5GB     |
-| [Stripe](https://stripe.com)   | Payments  | No fees   |
-| [Resend](https://resend.com)   | Email     | 3k emails |
-| [PostHog](https://posthog.com) | Analytics | 1M events |
-| [Axiom](https://axiom.co)      | Logging   | 500MB/mo  |
-
-## 🛠️ Environment Setup
-
-**1. Create `.env.local` files:**
-
-```bash
-cp apps/app/.env.example apps/app/.env.local
-cp apps/api/.env.example apps/api/.env.local
-cp packages/database/.env.example packages/database/.env
+```sh
+pnpm doctor
+pnpm check
+pnpm test:db
+pnpm build
+pnpm exec playwright install --only-shell chromium
+pnpm test:e2e
 ```
 
-**2. Add your API keys** (get them from the services above):
+`pnpm check` runs format verification, Biome lint, strict TypeScript, unit tests and docs validation. Run `pnpm format` to apply formatting. Integration tests and Playwright use only the local orion_test database. Playwright starts the compiled server on 127.0.0.1:3955. Use `pnpm start` to run the compiled app on the configured origin. Deployments must run `pnpm db:migrate` separately.
 
-**`apps/app/.env.local`:**
+| Optional action                                          | Command                                    |
+| -------------------------------------------------------- | ------------------------------------------ |
+| Add one example task to an empty verified local account  | `SEED_EMAIL=alex@example.org pnpm db:seed` |
+| Open Adminer on 127.0.0.1:3003 with the Compose database | `pnpm db:studio`                           |
+| Process mail retries and expire old records              | `pnpm jobs`                                |
+| Reconcile configured Stripe customers                    | `pnpm billing:sync`                        |
 
-```bash
-# API
-NEXT_PUBLIC_API_URL=http://localhost:3002
+## Find your way
 
-# PostHog
-NEXT_PUBLIC_POSTHOG_KEY=phc_...
-NEXT_PUBLIC_POSTHOG_HOST=https://app.posthog.com
+- [Architecture and versions](docs/architecture.md) · [Replace Tasks](docs/customize.md)
+- [Environment and deployment](docs/operations.md) · [Billing and retries](docs/billing.md)
+- [Agent instructions](AGENTS.md) · [Feature skill](.agents/skills/orion-feature/SKILL.md) · [Database skill](.agents/skills/orion-data/SKILL.md) · [Browser skill](.agents/skills/orion-ui/SKILL.md)
 
-# Stripe
-NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...
-```
+The same guides are available in the app at `/docs`. The Markdown in this repository is the source of truth.
 
-**`apps/api/.env.local`:**
+## Working with agents
 
-```bash
-# Database
-DATABASE_URL=postgresql://...
+Start with the nearest AGENTS.md. The skills in .agents/skills describe feature replacement, database changes and browser checks. GitHub Copilot also has two read-only profiles, [Orion guide](.github/agents/orion-guide.agent.md) and [Orion reviewer](.github/agents/orion-review.agent.md). Try asking the guide which files own a private feature or ask the reviewer to trace an upgrade through the data and billing tests.
 
-# JWT Authentication
-AUTH_JWT_SECRET=your-jwt-secret-key-here
+## License
 
-# Stripe
-STRIPE_SECRET_KEY=sk_test_...
-STRIPE_WEBHOOK_SECRET=whsec_...
-
-# Email (Resend)
-RESEND_API_KEY=re_...
-FROM_EMAIL=onboarding@resend.dev
-
-# Axiom
-AXIOM_TOKEN=xaat-...
-AXIOM_DATASET=orion
-```
-
-**`packages/database/.env`:**
-
-```bash
-DATABASE_URL=postgresql://...
-```
-
-## 📦 Monorepo Structure
-
-| App    | Port | Description            |
-| ------ | ---- | ---------------------- |
-| `web`  | 3000 | Marketing landing page |
-| `app`  | 3001 | Dashboard application  |
-| `api`  | 3002 | API backend            |
-| `docs` | 3004 | Documentation          |
-
-| Package                    | Description                          |
-| -------------------------- | ------------------------------------ |
-| `@workspace/auth`          | JWT authentication + user management |
-| `@workspace/database`      | Drizzle ORM + Neon + Zod schemas     |
-| `@workspace/email`         | Resend + React Email templates       |
-| `@workspace/types`         | Shared TypeScript types              |
-| `@workspace/ui`            | shadcn/ui + Radix UI components      |
-| `@workspace/payment`       | Stripe payments + subscriptions      |
-| `@workspace/analytics`     | PostHog tracking + Vercel Analytics  |
-| `@workspace/observability` | Axiom logging + Web Vitals           |
-| `@workspace/jobs`          | Trigger.dev background jobs          |
-
-## 🏗️ Architecture
-
-**Type‑safe monorepo** with end‑to‑end types. Database schema generates Zod schemas which flow through shared types to API and frontend.
-
-- **Flow:** Database → Zod Validation → Types → API Routes → TanStack Query hooks
-- **Single source of truth:** Zod/Drizzle schemas validate on server and provide types on client
-- **Flexibility:** Swap API framework/ORM/UI without breaking contracts
-- **Benefit:** Change schema → get compile‑time errors across the stack
-
-## 🚀 Commands
-
-```bash
-pnpm dev               # Start all apps
-pnpm db:push           # Push database schema
-pnpm db:studio         # Open database GUI
-pnpm test              # Run tests
-pnpm build             # Build for production
-```
-
-## 📚 Documentation
-
-For more in‑depth documentation and explanations, please see the official documentation site: https://orion-kit-docs.vercel.app/
-
-- Getting Started: https://orion-kit-docs.vercel.app/getting-started/
-- Architecture: https://orion-kit-docs.vercel.app/architecture/overview/
-
-## 📝 License
-
-MIT
-
----
-
-**Built with ❤️ for developers**
+MIT · Martin Linde Persson
