@@ -29,11 +29,10 @@ Check login, hard refresh, sign-out, reset and deletion in the deployed browser.
 | `MAIL_MODE=resend`                                        | Set `RESEND_API_KEY` and `MAIL_FROM`, a sender address on a verified Resend domain. The request awaits the Resend SDK when Trigger is unconfigured.                            |
 | Resend plus `TRIGGER_PROJECT_ID` and `TRIGGER_SECRET_KEY` | The API stores pending mail, then triggers the background task. Configure both Trigger values for the same project and environment.                                            |
 
-Edit the shared layout in `packages/email/src/layout.tsx` and the typed templates in `src/templates`. Run either command from the repository root. Static export produces `packages/email/dist/preview/verify.html` and `reset.html`. Preview props contain no real token.
+Edit the shared layout in `packages/email/src/layout.tsx` and the typed templates in `src/templates`. Run the export from the repository root. Open `packages/email/dist/preview/verify.html` and `reset.html` in a browser. Repeat after changing a template. Preview props contain no real token.
 
 ```sh
 pnpm --filter @workspace/email exec email export --dir src/templates --outDir dist/preview
-pnpm --filter @workspace/email exec email dev --dir src/templates --port 3005
 ```
 
 ### Follow a background delivery
