@@ -1,0 +1,47 @@
+{
+  "name": "web",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild \"src/**/*.ts*\" --outbase=src --outdir=dist --format=esm --platform=node --target=node24 --jsx=automatic",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome lint src index.mjs",
+    "dev": "tsx watch --tsconfig ../../tsconfig.json --conditions=orion-source index.mjs",
+    "start": "node index.mjs"
+  },
+  "dependencies": {
+    "@workspace/config": "workspace:*",
+    "@workspace/http": "workspace:*",
+    "@workspace/types": "workspace:*",
+    "@workspace/ui": "workspace:*",
+    "fastify": "5.12.10",
+    "lucide-react": "1.94.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@workspace/typescript-config": "workspace:*",
+    "esbuild": "0.28.2",
+    "tsx": "4.23.16",
+    "typescript": "7.1.2"
+  },
+  "engines": {
+    "node": "^24.15.0 || ^26.0.0"
+  },
+  "files": [
+    "dist",
+    "index.mjs"
+  ],
+  "imports": {
+    "#service": {
+      "types": "./src/service.tsx",
+      "orion-source": "./src/service.tsx",
+      "default": "./dist/service.js"
+    }
+  }
+}

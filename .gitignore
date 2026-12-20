@@ -11,3 +11,4 @@ playwright-report/
 *.pem
 .vercel/
 *.key
+.turbo/

@@ -1,0 +1,39 @@
+{
+  "name": "@workspace/database",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild \"src/**/*.ts*\" --outbase=src --outdir=dist --format=esm --platform=node --target=node24 --jsx=automatic",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome lint src"
+  },
+  "dependencies": {
+    "@workspace/types": "workspace:*",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@types/node": "24.19.5",
+    "@types/pg": "8.23.1",
+    "@workspace/typescript-config": "workspace:*",
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/client.ts",
+      "orion-source": "./src/client.ts",
+      "default": "./dist/client.js"
+    },
+    "./migrate": {
+      "types": "./src/migrate.ts",
+      "orion-source": "./src/migrate.ts",
+      "default": "./dist/migrate.js"
+    }
+  },
+  "files": [
+    "dist",
+    "migrations"
+  ]
+}

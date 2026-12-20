@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { loadLocal, localDatabase, config } from "../src/config.js";
+import { loadLocal, localDatabase, config } from "@workspace/config/server";
 loadLocal();
 export function testConfig() {
   const db = localDatabase(process.env.TEST_DATABASE_URL, true);

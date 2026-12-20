@@ -1,3 +1,4 @@
+import { billing } from "@workspace/payment";
 import { test, after, before } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -5,12 +6,12 @@ import { readFileSync } from "node:fs";
 import { hash } from "bcryptjs";
 import { Pool } from "pg";
 import { testConfig } from "./database.js";
-import { migrate } from "../scripts/migrate.js";
-import { database } from "../src/db.js";
-import { identity, save, erase } from "../src/identity/auth.js";
-import { portal, provider, reconcile } from "../src/billing/stripe.js";
-import { membership } from "../src/billing/plans.js";
-import { create, edit, list, remove } from "../src/tasks/model.js";
+import { migrate } from "@workspace/database/migrate";
+import { database } from "@workspace/database";
+import { identity, save, erase } from "@workspace/auth";
+import { portal, provider, reconcile } from "@workspace/payment/stripe";
+import { membership } from "@workspace/payment/plans";
+import { create, edit, list, remove } from "../apps/app/src/tasks/model.js";
 const settings = testConfig();
 const pool = database(settings.db);
 before(() => migrate(pool));
@@ -29,7 +30,7 @@ test("legacy push, orphan rollback, bcrypt login, IDs and paid access survive a 
     await legacy.end();
     await pool.query(`DROP SCHEMA ${schema} CASCADE`);
   });
-  await legacy.query(readFileSync("migrations/001_legacy.sql", "utf8"));
+  await legacy.query(readFileSync("packages/database/migrations/001_legacy.sql", "utf8"));
   await legacy.query("INSERT INTO tasks(user_id,title) VALUES('legacy','First')");
   await assert.rejects(migrate(legacy), /orphaned/);
   await legacy.query(
@@ -120,7 +121,7 @@ test("real signup, verification, session rotation, revocation and expiry", async
     id,
   ]);
   assert.equal(await auth.api.getSession({ headers: second }), null);
-  await erase(pool, undefined, id);
+  await erase(pool, billing(pool, settings).guardDeletion, id);
 });
 test("owner predicates, stable pages, status totals, quota race and retry", async () => {
   const user = await fixture(),
@@ -152,9 +153,9 @@ test("owner predicates, stable pages, status totals, quota race and retry", asyn
   assert.equal((await list(pool, user, { page: 1 })).counts.completed, 1);
   await remove(pool, user, id);
   await create(pool, user, { title: "Retry" });
-  await erase(pool, undefined, user);
+  await erase(pool, billing(pool, settings).guardDeletion, user);
   assert.equal((await list(pool, user, { page: 1 })).total, 0);
-  await erase(pool, undefined, other);
+  await erase(pool, billing(pool, settings).guardDeletion, other);
 });
 
 test("reset links are single use, revoke prior sessions and replace the old password", async () => {
@@ -183,5 +184,5 @@ test("reset links are single use, revoke prior sessions and replace the old pass
     (await auth.api.signInEmail({ body: { email, password: reset.newPassword } })).user.id,
     user,
   );
-  await erase(pool, undefined, user);
+  await erase(pool, billing(pool, settings).guardDeletion, user);
 });

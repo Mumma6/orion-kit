@@ -1,0 +1,173 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "ui": "stream",
+  "globalDependencies": ["packages/typescript-config/base.json", "biome.json"],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build", "typecheck"],
+      "outputs": ["dist/**"]
+    },
+    "typecheck": {
+      "dependsOn": ["^typecheck"]
+    },
+    "lint": {
+      "dependsOn": ["^lint"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": [
+        "APP_ENV",
+        "APP_URL",
+        "WEB_URL",
+        "API_URL",
+        "DOCS_URL",
+        "PORT",
+        "AXIOM_TOKEN",
+        "AXIOM_DATASET",
+        "POSTHOG_KEY",
+        "POSTHOG_HOST",
+        "VERCEL_ENV",
+        "VERCEL_URL"
+      ]
+    },
+    "start": {
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": [
+        "APP_ENV",
+        "APP_URL",
+        "WEB_URL",
+        "API_URL",
+        "DOCS_URL",
+        "PORT",
+        "AXIOM_TOKEN",
+        "AXIOM_DATASET",
+        "POSTHOG_KEY",
+        "POSTHOG_HOST",
+        "VERCEL_ENV",
+        "VERCEL_URL"
+      ]
+    },
+    "app#dev": {
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": [
+        "APP_ENV",
+        "APP_URL",
+        "WEB_URL",
+        "API_URL",
+        "DOCS_URL",
+        "PORT",
+        "DATABASE_URL",
+        "AUTH_SECRET",
+        "MAIL_MODE",
+        "RESEND_API_KEY",
+        "MAIL_FROM",
+        "STRIPE_ENABLED",
+        "STRIPE_SECRET_KEY",
+        "STRIPE_WEBHOOK_SECRET",
+        "STRIPE_PRICE_PRO",
+        "STRIPE_PRICE_ENTERPRISE",
+        "AXIOM_TOKEN",
+        "AXIOM_DATASET",
+        "POSTHOG_KEY",
+        "POSTHOG_HOST",
+        "VERCEL_ENV",
+        "VERCEL_URL"
+      ]
+    },
+    "api#dev": {
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": [
+        "APP_ENV",
+        "APP_URL",
+        "WEB_URL",
+        "API_URL",
+        "DOCS_URL",
+        "PORT",
+        "DATABASE_URL",
+        "STRIPE_ENABLED",
+        "STRIPE_SECRET_KEY",
+        "STRIPE_WEBHOOK_SECRET",
+        "STRIPE_PRICE_PRO",
+        "STRIPE_PRICE_ENTERPRISE",
+        "AXIOM_TOKEN",
+        "AXIOM_DATASET",
+        "POSTHOG_KEY",
+        "POSTHOG_HOST",
+        "VERCEL_ENV",
+        "VERCEL_URL"
+      ]
+    },
+    "app#start": {
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": [
+        "APP_ENV",
+        "APP_URL",
+        "WEB_URL",
+        "API_URL",
+        "DOCS_URL",
+        "PORT",
+        "DATABASE_URL",
+        "AUTH_SECRET",
+        "MAIL_MODE",
+        "RESEND_API_KEY",
+        "MAIL_FROM",
+        "STRIPE_ENABLED",
+        "STRIPE_SECRET_KEY",
+        "STRIPE_WEBHOOK_SECRET",
+        "STRIPE_PRICE_PRO",
+        "STRIPE_PRICE_ENTERPRISE",
+        "AXIOM_TOKEN",
+        "AXIOM_DATASET",
+        "POSTHOG_KEY",
+        "POSTHOG_HOST",
+        "VERCEL_ENV",
+        "VERCEL_URL"
+      ]
+    },
+    "api#start": {
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": [
+        "APP_ENV",
+        "APP_URL",
+        "WEB_URL",
+        "API_URL",
+        "DOCS_URL",
+        "PORT",
+        "DATABASE_URL",
+        "STRIPE_ENABLED",
+        "STRIPE_SECRET_KEY",
+        "STRIPE_WEBHOOK_SECRET",
+        "STRIPE_PRICE_PRO",
+        "STRIPE_PRICE_ENTERPRISE",
+        "AXIOM_TOKEN",
+        "AXIOM_DATASET",
+        "POSTHOG_KEY",
+        "POSTHOG_HOST",
+        "VERCEL_ENV",
+        "VERCEL_URL"
+      ]
+    },
+    "//#test:db": {
+      "cache": false,
+      "passThroughEnv": ["TEST_DATABASE_URL"]
+    },
+    "//#test:e2e": {
+      "cache": false,
+      "passThroughEnv": ["TEST_DATABASE_URL", "SHOTS"]
+    },
+    "//#db:seed": {
+      "cache": false,
+      "passThroughEnv": ["SEED_EMAIL"]
+    },
+    "//#db:studio": {
+      "cache": false,
+      "passThroughEnv": ["ORION_COMPOSE"]
+    }
+  }
+}

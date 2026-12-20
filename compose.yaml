@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run pnpm setup:local}
     volumes:
       - data:/var/lib/postgresql/data
-      - ./scripts/init.sql:/docker-entrypoint-initdb.d/test.sql:ro
+      - ./packages/database/init.sql:/docker-entrypoint-initdb.d/test.sql:ro
     ports:
       - "127.0.0.1:54329:5432"
     healthcheck:

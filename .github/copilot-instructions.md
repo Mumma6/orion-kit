@@ -1,1 +1,1 @@
-Follow [the repository guide](../AGENTS.md) and the closest directory instructions. Use [the architecture map](../docs/architecture.md) to locate the owning module. Verify behavior through root scripts and synthetic local fixtures. Report any skipped checks.
+Follow [the repository guide](../AGENTS.md) and the closest directory instructions. Use [the architecture map](../apps/docs/content/architecture.md) to locate the owning module. Verify behavior through root scripts and synthetic local fixtures. Report any skipped checks.
