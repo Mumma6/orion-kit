@@ -1,12 +1,23 @@
 import { randomUUID } from "node:crypto";
-import Fastify, { type FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyServerOptions } from "fastify";
 
 import { z } from "zod";
 import { Problem } from "@workspace/types/errors";
 import { observe } from "@workspace/observability";
 import type { HttpConfig } from "@workspace/config/origins";
 
+export const httpOptions: FastifyServerOptions = {
+  bodyLimit: 32000,
+  requestTimeout: 30000,
+  connectionTimeout: 30000,
+  maxRequestsPerSocket: 1000,
+  genReqId: () => randomUUID(),
+  requestIdHeader: false,
+  routerOptions: { ignoreTrailingSlash: true },
+};
+
 export function http(
+  app: FastifyInstance,
   settings: HttpConfig,
   {
     webhook = false,
@@ -14,16 +25,6 @@ export function http(
     renderError,
   }: { webhook?: boolean; landing?: boolean; renderError?: (text: string) => string } = {},
 ) {
-  const app = Fastify({
-    bodyLimit: 32000,
-    requestTimeout: 30000,
-    connectionTimeout: 30000,
-    maxRequestsPerSocket: 1000,
-    genReqId: () => randomUUID(),
-    requestIdHeader: false,
-    routerOptions: { ignoreTrailingSlash: true },
-  });
-
   app.addHook("onRequest", async (req, res) => {
     res.headers({
       "Cache-Control": "private, no-store",
@@ -66,7 +67,6 @@ export function http(
       return res.type("text/html").send(renderError(problem.message));
     return res.send({ error: problem.message, requestId: req.id });
   });
-  return app;
 }
 
 export function readiness(app: FastifyInstance, ready: () => Promise<boolean>) {

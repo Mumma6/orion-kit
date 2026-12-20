@@ -1,3 +1,4 @@
+import type { FastifyInstance } from "fastify";
 import { ready } from "@workspace/database";
 import { http, readiness } from "@workspace/http";
 import { assets, renderError } from "@workspace/ui/assets";
@@ -8,8 +9,13 @@ import { billing } from "@workspace/payment";
 import { accounts } from "./routes.js";
 import { dashboard } from "./dashboard.js";
 
-export function server(pool: Pool, settings: Config, service = billing(pool, settings)) {
-  const app = http(settings, { renderError });
+export function server(
+  app: FastifyInstance,
+  pool: Pool,
+  settings: Config,
+  service = billing(pool, settings),
+) {
+  http(app, settings, { renderError });
   const auth = identity(pool, settings);
   assets(app);
   readiness(app, () => ready(pool));

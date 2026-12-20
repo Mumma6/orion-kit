@@ -1,11 +1,12 @@
+import type { FastifyInstance } from "fastify";
 import { http } from "@workspace/http";
 import type { HttpConfig } from "@workspace/config/origins";
 import { brand } from "@workspace/config/brand";
 import { assets, renderError } from "@workspace/ui/assets";
 import { documentPage, Logo, Scene, Theme } from "@workspace/ui/layout";
 
-export function preview(settings: HttpConfig) {
-  const app = http(settings, { renderError });
+export function preview(app: FastifyInstance, settings: HttpConfig) {
+  http(app, settings, { renderError });
   assets(app);
   app.get("/live", async () => ({ ok: true }));
   app.get("/health", async (_, res) =>

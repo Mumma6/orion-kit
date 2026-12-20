@@ -1,3 +1,4 @@
+import type { FastifyInstance } from "fastify";
 import { ready } from "@workspace/database";
 import type { Pool } from "pg";
 import type { ApiConfig } from "@workspace/config/server";
@@ -5,8 +6,13 @@ import { http, readiness } from "@workspace/http";
 import { Problem } from "@workspace/database";
 import { billing } from "@workspace/payment";
 
-export function api(pool: Pool, settings: ApiConfig, service = billing(pool, settings)) {
-  const app = http(settings, { webhook: true });
+export function api(
+  app: FastifyInstance,
+  pool: Pool,
+  settings: ApiConfig,
+  service = billing(pool, settings),
+) {
+  http(app, settings, { webhook: true });
   readiness(app, () => ready(pool));
   app.get("/", async () => ({
     service: "api",

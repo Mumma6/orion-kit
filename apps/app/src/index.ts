@@ -1,22 +1,25 @@
+import Fastify from "fastify";
 import { endpoint, readOnly } from "@workspace/config/origins";
 import { loadLocal, config } from "@workspace/config/server";
 import { database } from "@workspace/database";
-import { listenOptions, shutdown } from "@workspace/http";
+import { httpOptions, listenOptions, shutdown } from "@workspace/http";
 import { server } from "./service.js";
 import { preview } from "./preview.js";
 
-function createService() {
+const app = Fastify(httpOptions);
+function configure() {
   loadLocal();
   if (readOnly(process.env)) {
     const settings = endpoint("app", process.env);
-    return { app: preview(settings), settings };
+    preview(app, settings);
+    return settings;
   }
   const settings = config(process.env);
   const pool = database(settings.db);
-  const app = server(pool, settings);
+  server(app, pool, settings);
   app.addHook("onClose", () => pool.end());
-  return { app, settings };
+  return settings;
 }
-const { app, settings } = createService();
+const settings = configure();
 await app.listen(listenOptions(settings));
 shutdown(app, settings);

@@ -1,3 +1,5 @@
+import Fastify from "fastify";
+import { httpOptions } from "@workspace/http";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
@@ -70,8 +72,8 @@ test("public services use separate origins and never require application credent
     APP_URL: "https://app.example.org",
     DOCS_URL: "https://guides.example.org",
   };
-  const site = web(env).app;
-  const guides = docs(env).app;
+  const site = web(Fastify(httpOptions), env).app;
+  const guides = docs(Fastify(httpOptions), env).app;
   t.after(async () => {
     await site.close();
     await guides.close();
@@ -86,7 +88,10 @@ test("public services use separate origins and never require application credent
     (await site.inject("/dashboard/tasks?page=2")).headers.location,
     `${env.APP_URL}/dashboard/tasks?page=2`,
   );
-  assert.throws(() => web({ ...env, APP_URL: "https://app.example.org/path" }), /APP_URL/);
+  assert.throws(
+    () => web(Fastify(httpOptions), { ...env, APP_URL: "https://app.example.org/path" }),
+    /APP_URL/,
+  );
   const api = {
     APP_ENV: "production",
     API_URL: "https://api.example.org",
@@ -108,10 +113,10 @@ test("each PR service is read-only even with private settings present", async (t
   };
   assert.throws(() => config(env), /Read-only/);
   assert.throws(() => apiConfig(env), /Read-only/);
-  const workspace = workspacePreview(endpoint("app", env));
-  const api = apiPreview(endpoint("api", env));
-  const site = web(env).app;
-  const guide = docs(env).app;
+  const workspace = workspacePreview(Fastify(httpOptions), endpoint("app", env));
+  const api = apiPreview(Fastify(httpOptions), endpoint("api", env));
+  const site = web(Fastify(httpOptions), env).app;
+  const guide = docs(Fastify(httpOptions), env).app;
   for (const [app, path] of [
     [workspace, "/"],
     [api, "/"],
@@ -131,4 +136,17 @@ test("each PR service is read-only even with private settings present", async (t
     503,
   );
   assert.equal((await workspace.inject("/mail")).statusCode, 404);
+});
+
+test("every deployment root has a discoverable Fastify entry and its own filtered build", () => {
+  for (const name of ["web", "app", "api", "docs"]) {
+    const root = join("apps", name);
+    const target = JSON.parse(readFileSync(join(root, "vercel.json"), "utf8"));
+    assert.equal(target.framework, "fastify");
+    assert.ok(target.installCommand.endsWith(`--filter=${name}`));
+    const entry = readFileSync(join(root, "src/index.ts"), "utf8");
+    assert.match(entry, /import Fastify from "fastify"/);
+    assert.match(entry, /await app\.listen\(/);
+  }
+  assert.equal(existsSync("apps/studio/vercel.json"), false);
 });

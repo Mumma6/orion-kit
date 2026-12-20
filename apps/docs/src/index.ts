@@ -1,7 +1,9 @@
+import Fastify from "fastify";
 import { publicEnv } from "@workspace/config/origins";
 import { docs } from "./service.js";
-import { listenOptions, shutdown } from "@workspace/http";
+import { httpOptions, listenOptions, shutdown } from "@workspace/http";
 
-const { app, settings } = docs(publicEnv());
+const app = Fastify(httpOptions);
+const { settings } = docs(app, publicEnv());
 await app.listen(listenOptions(settings));
 shutdown(app, settings);

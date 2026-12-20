@@ -1,11 +1,12 @@
+import type { FastifyInstance } from "fastify";
 import { endpoint, serviceOrigin } from "@workspace/config/origins";
 import { http } from "@workspace/http";
 import { assets, renderError } from "@workspace/ui/assets";
 import { guides } from "./guides.js";
 
-export function docs(env: NodeJS.ProcessEnv) {
+export function docs(app: FastifyInstance, env: NodeJS.ProcessEnv) {
   const settings = endpoint("docs", env);
-  const app = http(settings, { renderError });
+  http(app, settings, { renderError });
   assets(app);
   guides(app, settings.preview);
   app.get("/health", async () => ({ ok: true }));

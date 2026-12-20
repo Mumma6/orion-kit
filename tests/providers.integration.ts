@@ -1,3 +1,5 @@
+import Fastify from "fastify";
+import { httpOptions } from "@workspace/http";
 import { product } from "../apps/app/src/product.js";
 import { billing } from "@workspace/payment";
 import { resend } from "@workspace/email/transport";
@@ -78,7 +80,7 @@ test("checkout binds actor and price, portal rejects a stranger, redirects grant
 
 test("raw signatures, duplicate concurrency, rollback, retry, stale delivery, renewal and cancellation", async (t) => {
   const service = provider(keys);
-  const app = api(pool, settings, billing(pool, settings, service));
+  const app = api(Fastify(httpOptions), pool, settings, billing(pool, settings, service));
   const user = randomUUID(),
     customer = `cus_${user}`;
   await pool.query("INSERT INTO users(id,email,name) VALUES($1,$2,'A')", [
@@ -223,10 +225,10 @@ test("telemetry defaults off and exports only anonymous fields when enabled", as
 });
 
 test("disabled services stay private, browser assets contain no runtime secrets", async (t) => {
-  const app = server(pool, settings);
+  const app = server(Fastify(httpOptions), pool, settings);
   t.after(() => app.close());
   const headers = { host: new URL(settings.origin).host };
-  const webhook = api(pool, settings);
+  const webhook = api(Fastify(httpOptions), pool, settings);
   t.after(() => webhook.close());
   const hook = await webhook.inject({
     method: "POST",

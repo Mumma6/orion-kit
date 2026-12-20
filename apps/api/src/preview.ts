@@ -1,8 +1,9 @@
+import type { FastifyInstance } from "fastify";
 import { http } from "@workspace/http";
 import type { HttpConfig } from "@workspace/config/origins";
 
-export function preview(settings: HttpConfig) {
-  const app = http(settings, { webhook: true });
+export function preview(app: FastifyInstance, settings: HttpConfig) {
+  http(app, settings, { webhook: true });
   app.get("/", async () => ({
     service: "api",
     mode: "read-only preview",

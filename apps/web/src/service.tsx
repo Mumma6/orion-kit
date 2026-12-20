@@ -1,3 +1,4 @@
+import type { FastifyInstance } from "fastify";
 import { endpoint, serviceOrigin } from "@workspace/config/origins";
 import { brand } from "@workspace/config/brand";
 import { http } from "@workspace/http";
@@ -6,9 +7,9 @@ import { documentPage } from "@workspace/ui/layout";
 import { Landing } from "./landing.js";
 import { Example } from "./example.js";
 
-export function web(env: NodeJS.ProcessEnv) {
+export function web(app: FastifyInstance, env: NodeJS.ProcessEnv) {
   const settings = endpoint("web", env);
-  const app = http(settings, { landing: true, renderError });
+  http(app, settings, { landing: true, renderError });
   assets(app);
   const html = documentPage("Home", <Landing preview={settings.preview} example={<Example />} />);
   app.get("/", async (_, res) => res.type("text/html").send(html));
