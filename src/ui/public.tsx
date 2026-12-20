@@ -12,16 +12,16 @@ import type { ReactNode } from "react";
 import { brand } from "../brand.js";
 import { Logo, Scene, Theme, Top } from "./layout.js";
 
-export function Landing({ example }: { example: ReactNode }) {
+export function Landing({ example, preview = false }: { example: ReactNode; preview?: boolean }) {
   return (
     <>
-      <Top />
+      <Top preview={preview} />
       <main id="main" className="wrap">
         <section className="hero">
           <div>
             <a className="eyebrow" href="/docs">
               <span />
-              Open source · MIT license
+              {preview ? "Public preview · Read only" : "Open source · MIT license"}
             </a>
             <h1>
               Start with a<br />
@@ -29,8 +29,8 @@ export function Landing({ example }: { example: ReactNode }) {
             </h1>
             <p>{brand.description} Run it on your machine without a vendor account.</p>
             <div className="row actions">
-              <a className="btn primary" href="/signup">
-                Create account <ArrowRight />
+              <a className="btn primary" href={preview ? "/docs" : "/signup"}>
+                {preview ? "Setup guide" : "Create account"} <ArrowRight />
               </a>
               <a className="btn" href="#quickstart">
                 <Terminal />
@@ -87,7 +87,7 @@ export function Landing({ example }: { example: ReactNode }) {
         </div>
       </main>
       <footer className="wrap row spread">
-        <Logo />
+        <Logo preview={preview} />
         <a href="/docs">
           <BookOpen /> Read the guide
         </a>

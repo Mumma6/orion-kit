@@ -24,9 +24,9 @@ export function documentPage(title: string, children: ReactNode, theme = "system
     </html>,
   )}`;
 }
-export function Logo() {
+export function Logo({ preview = false }: { preview?: boolean }) {
   return (
-    <a className="logo" href="/">
+    <a className="logo" href={preview ? "/home" : "/"}>
       <Orbit size={31} strokeWidth={2.2} />
       {brand.name}
     </a>
@@ -45,20 +45,26 @@ export function Theme() {
     </button>
   );
 }
-export function Top() {
+export function Top({ preview = false }: { preview?: boolean }) {
   return (
     <header className="top wrap">
-      <Logo />
+      <Logo preview={preview} />
       <nav>
         <a href="/docs">Docs</a>
         <a className="source" href={brand.repository}>
           GitHub <ArrowUpRight size={15} />
         </a>
         <Theme />
-        <a href="/login">Sign in</a>
-        <a className="btn primary source" href="/signup">
-          Get started <ArrowUpRight />
-        </a>
+        {preview ? (
+          <a href="/home#quickstart">Quick start</a>
+        ) : (
+          <>
+            <a href="/login">Sign in</a>
+            <a className="btn primary source" href="/signup">
+              Get started <ArrowUpRight />
+            </a>
+          </>
+        )}
       </nav>
     </header>
   );

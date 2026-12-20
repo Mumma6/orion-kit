@@ -8,7 +8,7 @@ pnpm setup:local
 pnpm dev
 ```
 
-Open [the app](/). Create an account with a synthetic address like `alex@example.org`. Open the local inbox, verify the address and sign in. Create a task and reload. Restarting the process preserves your data. Use the exact configured hostname, including `127.0.0.1`.
+Open http://127.0.0.1:3000 on your machine. Create an account with a synthetic address like `alex@example.org`. Open the local inbox, verify the address and sign in. Create a task and reload. Restarting the process preserves your data. Use the exact configured hostname, including `127.0.0.1`.
 
 ## Without Docker
 

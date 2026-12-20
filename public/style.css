@@ -797,7 +797,8 @@
     align-items: start;
     padding: 58px 0 110px;
   }
-  .docs article {
+  .docs article,
+  .docs .guide {
     display: grid;
     gap: 18px;
     min-width: 0;

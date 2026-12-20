@@ -1,6 +1,7 @@
+import { assets } from "./ui/assets.js";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import Fastify from "fastify";
+import Fastify, { type FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { Pool } from "pg";
 import type { Config } from "./config.js";
@@ -80,19 +81,6 @@ export function server(
       );
     return res.send({ error: problem.message, requestId: req.id });
   });
-  const assets = [
-    ["style.css", "text/css", "public/style.css"],
-    ["client.js", "text/javascript", "public/client.js"],
-    ["mark.svg", "image/svg+xml", "public/mark.svg"],
-    ...["inter", "space-grotesk"].map(
-      (font) =>
-        [
-          `${font}.woff2`,
-          "font/woff2",
-          `node_modules/@fontsource-variable/${font}/files/${font}-latin-wght-normal.woff2`,
-        ] as const,
-    ),
-  ] as const;
   for (const [name, type, path] of assets) {
     const file = readFileSync(path);
     app.get(`/${name}`, async (_, res) =>
@@ -103,9 +91,6 @@ export function server(
     "application/x-www-form-urlencoded",
     { parseAs: "string" },
     (_, text, done) => done(null, Object.fromEntries(new URLSearchParams(String(text)))),
-  );
-  app.get("/", async (_, res) =>
-    res.type("text/html").send(documentPage("Home", <Landing example={<Example />} />)),
   );
   app.get("/health", async () => {
     await pool.query("SELECT 1 FROM orion_versions LIMIT 1");
@@ -125,6 +110,15 @@ export function server(
   });
   accounts(app, pool, auth, settings);
   dashboard(app, pool, auth, settings, service);
-  guides(app);
+  publicPages(app);
   return app;
+}
+
+export function publicPages(app: FastifyInstance, preview = false) {
+  app.get("/", async (_, res) =>
+    res
+      .type("text/html")
+      .send(documentPage("Home", <Landing preview={preview} example={<Example />} />)),
+  );
+  guides(app, preview);
 }

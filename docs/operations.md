@@ -20,6 +20,12 @@ Open `/mail` only on your private local machine. Anyone with local access can us
 
 ## Release
 
-Use a fresh database and secrets for every preview, synthetic users and a sandbox email domain. Keep telemetry off for previews. Run CI first. Use `pnpm install --frozen-lockfile` and `pnpm build`, then run `pnpm db:migrate` as a separate approved step with the target credentials. Start with `pnpm start` behind a TLS proxy. Ship the repository runtime assets, docs, dist and production dependencies together. Probe `/health`. Exclude local files from images. Configure proxy logs to redact cookies and token query strings.
+Use a fresh database and secrets for every full application preview, synthetic users and a sandbox email domain. Keep telemetry off for previews. Run CI first. Use `pnpm install --frozen-lockfile` and `pnpm build`, then run `pnpm db:migrate` as a separate approved step with the target credentials. Start with `pnpm start` behind a TLS proxy. Ship the repository runtime assets, docs, dist and production dependencies together. Probe `/health`. Exclude local files from images. Configure proxy logs to redact cookies and token query strings.
 
 Run `pnpm jobs` from one external scheduler every minute for Resend retries and cleanup. The immediate delivery attempt and worker share a locked queue. Failed messages back off for up to five attempts within one hour. [Resend idempotency](https://resend.com/docs/dashboard/emails/idempotency-keys) uses the same message ID on retry. Monitor mail.retry and nonzero exits. Retry billing reconciliation separately. Optional telemetry is best effort. No Trigger.dev project, Vercel Analytics script or automatic cron is installed.
+
+## Existing Vercel previews
+
+The old apps/web, apps/app, apps/docs and apps/api project roots contain only build configuration. They render the same public React pages and documentation with no database, account forms or outbound service calls. Web and app open the landing page. Docs opens the quick start. API opens the migration guide for callers of the retired API. Each preview is labeled read-only. For private flows use local PostgreSQL and the browser suite. The preview command refuses a Vercel production target. Before production cutover switch to the one configured Node service and retire the four legacy project roots. See [migration steps](/docs/migration).
+
+Run `pnpm build:preview web` to inspect the generated files in apps/web/dist. The other targets accept app, docs and api. New templates using a single hosting target can remove these four configuration directories, scripts/preview.ts, its package.json command and tests/preview.test.ts.

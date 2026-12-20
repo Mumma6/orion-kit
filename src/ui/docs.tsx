@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { marked } from "marked";
 import { documentPage, Top } from "./layout.js";
 
-const chapters = [
+export const chapters = [
   ["", "Quick start", "start"],
   ["architecture", "Architecture", "architecture"],
   ["customize", "Customization", "customize"],
@@ -11,7 +11,7 @@ const chapters = [
   ["operations", "Operations", "operations"],
   ["migration", "Migration", "migration"],
 ] as const;
-export function guides(app: FastifyInstance) {
+export function guides(app: FastifyInstance, preview = false) {
   for (const [slug, label, file] of chapters) {
     const path = slug ? `/docs/${slug}` : "/docs";
     const html = marked.parse(readFileSync(`docs/${file}.md`, "utf8"), { async: false });
@@ -20,7 +20,7 @@ export function guides(app: FastifyInstance) {
         documentPage(
           label,
           <>
-            <Top />
+            <Top preview={preview} />
             <main id="main" className="wrap docs">
               <nav>
                 {chapters.map(([key, title]) => (
@@ -33,8 +33,15 @@ export function guides(app: FastifyInstance) {
                   </a>
                 ))}
               </nav>
-              {/* biome-ignore lint/security/noDangerouslySetInnerHtml: only allowlisted, repository-owned Markdown is rendered here. */}
-              <article dangerouslySetInnerHTML={{ __html: html }} />
+              <article>
+                {preview && (
+                  <p role="status">
+                    Public preview. Run the kit locally to sign in and save changes.
+                  </p>
+                )}
+                {/* biome-ignore lint/security/noDangerouslySetInnerHtml: only allowlisted, repository-owned Markdown is rendered here. */}
+                <div className="guide" dangerouslySetInnerHTML={{ __html: html }} />
+              </article>
             </main>
           </>,
         ),
