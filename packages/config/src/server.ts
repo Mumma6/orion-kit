@@ -88,7 +88,27 @@ export function workerConfig(env: NodeJS.ProcessEnv = process.env) {
   if (env.MAIL_MODE !== "resend") throw Error("Configure Resend for the worker.");
   return { database, mail: resendCredentials(env) };
 }
-export function serverConfig(env: NodeJS.ProcessEnv = process.env) {
+type Service = "mail" | "stripe" | "axiom" | "posthog";
+
+// Setup and worker commands stay strict. The API can isolate a broken optional
+// integration by providing a reporter that records only the service name.
+function optionalService<T, S extends Service>(
+  service: S,
+  parse: () => T,
+  report: ((service: S) => void) | undefined,
+) {
+  try {
+    return parse();
+  } catch (error) {
+    if (!report) throw error;
+    report(service);
+  }
+}
+
+export function serverConfig(
+  env: NodeJS.ProcessEnv = process.env,
+  report?: (service: "mail" | "stripe") => void,
+) {
   const { database, local, mode } = runtime(env);
   const app = origin(env.APP_URL ?? (local ? "http://127.0.0.1:3001" : ""), local);
   return {
@@ -96,36 +116,49 @@ export function serverConfig(env: NodeJS.ProcessEnv = process.env) {
     origin: app,
     local,
     secret: required(env, "AUTH_SECRET", z.string().min(32)),
-    mail: mail(env, local),
-    stripe: stripe(env, mode === "production"),
+    mail:
+      optionalService("mail", () => mail(env, local), report) ?? ({ mode: "disabled" } as const),
+    stripe: optionalService("stripe", () => stripe(env, mode === "production"), report),
   };
 }
 export type ServerConfig = ReturnType<typeof serverConfig>;
 
+export function deliveryStatus(mail: ServerConfig["mail"]) {
+  if (mail.mode === "disabled") return "disabled";
+  if (mail.mode === "resend" && mail.from.toLowerCase().endsWith("@resend.dev"))
+    return "restricted";
+  return "configured";
+}
+
 type Sink = "axiom" | "posthog";
 export function telemetry(env: NodeJS.ProcessEnv = process.env, report?: (sink: Sink) => void) {
   if (env.VERCEL_ENV === "preview") return {};
-  function read<T>(sink: Sink, enabled: boolean, parse: () => T) {
-    if (!enabled) return;
-    try {
-      return parse();
-    } catch (error) {
-      if (!report) throw error;
-      report(sink);
-    }
-  }
   return {
-    axiom: read("axiom", Boolean(env.AXIOM_TOKEN || env.AXIOM_DATASET), () => ({
-      token: required(env, "AXIOM_TOKEN", z.string().min(8)),
-      dataset: required(env, "AXIOM_DATASET", z.string().regex(/^[\w-]+$/)),
-    })),
-    posthog: read("posthog", Boolean(env.POSTHOG_KEY || env.POSTHOG_HOST), () => ({
-      key: required(env, "POSTHOG_KEY", z.string().min(8)),
-      host: required(
-        env,
-        "POSTHOG_HOST",
-        z.enum(["https://us.i.posthog.com", "https://eu.i.posthog.com"]),
-      ),
-    })),
+    axiom: optionalService(
+      "axiom",
+      () => {
+        if (!env.AXIOM_TOKEN && !env.AXIOM_DATASET) return;
+        return {
+          token: required(env, "AXIOM_TOKEN", z.string().min(8)),
+          dataset: required(env, "AXIOM_DATASET", z.string().regex(/^[\w-]+$/)),
+        };
+      },
+      report,
+    ),
+    posthog: optionalService(
+      "posthog",
+      () => {
+        if (!env.POSTHOG_KEY && !env.POSTHOG_HOST) return;
+        return {
+          key: required(env, "POSTHOG_KEY", z.string().min(8)),
+          host: required(
+            env,
+            "POSTHOG_HOST",
+            z.enum(["https://us.i.posthog.com", "https://eu.i.posthog.com"]),
+          ),
+        };
+      },
+      report,
+    ),
   };
 }

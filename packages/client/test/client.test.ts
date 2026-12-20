@@ -27,3 +27,14 @@ it("rejects unexpected fields and unsafe redirect targets", async () => {
   await expect(client.auth.signOut()).rejects.toMatchObject({ status: 502 });
   await expect(client.billing.portal()).rejects.toMatchObject({ status: 502 });
 });
+
+it("accepts only a public email delivery status", async () => {
+  const send = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json({ delivery: "restricted" }))
+    .mockResolvedValueOnce(Response.json({ delivery: "configured", key: "secret" }));
+  vi.stubGlobal("fetch", send);
+  expect(await client.auth.delivery()).toEqual({ delivery: "restricted" });
+  expect(send.mock.calls[0]?.[0]).toBe("https://api.example.org/api/auth/delivery");
+  await expect(client.auth.delivery()).rejects.toMatchObject({ status: 502 });
+});

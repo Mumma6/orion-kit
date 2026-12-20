@@ -29,6 +29,10 @@ Check login, hard refresh, sign-out, reset and deletion in the deployed browser.
 | `MAIL_MODE=resend`                                        | Set `RESEND_API_KEY` and `MAIL_FROM`, a sender address on a verified Resend domain. The request awaits the Resend SDK when Trigger is unconfigured.                            |
 | Resend plus `TRIGGER_PROJECT_ID` and `TRIGGER_SECRET_KEY` | The API stores pending mail, then triggers the background task. Configure both Trigger values for the same project and environment.                                            |
 
+The signup and recovery pages check `GET /api/auth/delivery` without sending an address. The response has just one field, `delivery`. A `resend.dev` sender is `restricted` to the [Resend account owner](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain). A missing or invalid mail setup is `disabled`. A `configured` result means the transport passed local checks. Confirm delivery and domain verification separately. Local capture counts as configured.
+
+The API reports a misconfigured optional provider by name and request ID on the server. Incomplete mail settings disable signup and recovery. Invalid Stripe settings disable payment actions. Verified sessions and task access remain available. Database, origin and authentication settings stay mandatory. Setup scripts and the worker still reject invalid settings.
+
 Edit the shared layout in `packages/email/src/layout.tsx` and the typed templates in `src/templates`. Run the export from the repository root. Open `packages/email/dist/preview/verify.html` and `reset.html` in a browser. Repeat after changing a template. Preview props contain no real token.
 
 ```sh

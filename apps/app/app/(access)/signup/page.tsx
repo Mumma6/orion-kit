@@ -1,5 +1,5 @@
-import { CredentialsForm } from "../../../features/session/credentials";
+import { EmailForm } from "../../../features/session/email-form";
 export const metadata = { title: "Create account" };
 export default function Signup() {
-  return <CredentialsForm mode="signup" />;
+  return <EmailForm mode="signup" />;
 }

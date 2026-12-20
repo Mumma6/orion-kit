@@ -57,7 +57,15 @@ async function submit(data: Credentials) {
   }
 }
 
-export function CredentialsForm({ mode, token }: { mode: Credentials["mode"]; token?: string }) {
+export function CredentialsForm({
+  mode,
+  token,
+  restricted = false,
+}: {
+  mode: Credentials["mode"];
+  token?: string;
+  restricted?: boolean;
+}) {
   const { register, handleSubmit, getFieldState, formState, setError } = useForm<Credentials>({
     defaultValues: mode === "verify" || mode === "reset" ? { mode, token: token ?? "" } : { mode },
     resolver: zodResolver(credentials),
@@ -82,6 +90,13 @@ export function CredentialsForm({ mode, token }: { mode: Credentials["mode"]; to
   return (
     <>
       <h1 className="title">{titles[mode]}</h1>
+      {restricted && (
+        <p role="status" className="rounded-xl border bg-muted p-4 text-sm">
+          <strong className="block mb-1">Email is in test mode</strong>
+          Only the email service account owner can receive{" "}
+          {mode === "signup" ? "verification" : "password reset"} links.
+        </p>
+      )}
       <form method="post" onSubmit={(event) => void send(event)} className="grid gap-5" noValidate>
         {mode === "signup" && (
           <label className="grid gap-2 text-sm font-medium">

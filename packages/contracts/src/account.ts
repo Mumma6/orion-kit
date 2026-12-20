@@ -26,6 +26,9 @@ export const profileInput = z.strictObject({
   defaultStatus: statusSchema,
 });
 export const viewer = profileInput.extend({ id: z.string(), email });
+export const emailDelivery = z.strictObject({
+  delivery: z.enum(["configured", "restricted", "disabled"]),
+});
 export const inbox = z.array(
   z.strictObject({ recipient: z.string(), subject: z.string(), link: z.url() }),
 );
