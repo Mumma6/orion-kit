@@ -196,3 +196,26 @@ test("docs aliases, quick start, zoom-width reflow and theme controls", async ({
   );
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("invalid input stays editable and a revoked session cannot save", async ({ page }) => {
+  await page.goto("/signup");
+  await register(page, account());
+  await page.getByRole("button", { name: "New task" }).click();
+  const title = page.getByRole("dialog").getByLabel("Title", { exact: true });
+  await title.fill("   ");
+  await page.getByRole("button", { name: "Create task" }).click();
+  await expect(page.getByRole("alert")).toContainText("Enter a title");
+  await title.fill("After validation");
+  await page.getByRole("button", { name: "Create task" }).click();
+  await expect(page.getByText("After validation", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "New task" }).click();
+  await title.fill("Expired draft");
+  const logout = await page.request.post("/logout", {
+    headers: { Origin: new URL(page.url()).origin },
+  });
+  expect(logout.status()).toBe(200);
+  await page.getByRole("button", { name: "Create task" }).click();
+  await expect(page.getByRole("status")).toContainText("session ended");
+  await page.goto("/dashboard/tasks");
+  await expect(page).toHaveURL(/login\?notice=expired/);
+});

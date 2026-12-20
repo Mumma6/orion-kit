@@ -11,12 +11,14 @@ const state = z.object({
   status: z.string().nullable(),
   period_end: z.date().nullable(),
   cancel_at_end: z.boolean(),
+  customer_verified: z.boolean(),
   customer_id: z.string().nullable(),
   checkout_url: z.string().nullable(),
   checkout_until: z.date().nullable(),
 });
 export function entitled(row: z.infer<typeof state>, now = new Date()) {
-  return row.period_end &&
+  return row.customer_verified &&
+    row.period_end &&
     row.period_end > now &&
     (row.status === "active" || row.status === "trialing")
     ? row.plan
@@ -24,7 +26,7 @@ export function entitled(row: z.infer<typeof state>, now = new Date()) {
 }
 export async function membership(db: Pool | PoolClient, user: string) {
   const result = await db.query(
-    "SELECT plan,status,period_end,cancel_at_end,customer_id,checkout_url,checkout_until FROM billing WHERE user_id=$1",
+    "SELECT plan,status,period_end,cancel_at_end,customer_verified,customer_id,checkout_url,checkout_until FROM billing WHERE user_id=$1",
     [user],
   );
   const row = state.parse(
@@ -33,6 +35,7 @@ export async function membership(db: Pool | PoolClient, user: string) {
       status: null,
       period_end: null,
       cancel_at_end: false,
+      customer_verified: false,
       customer_id: null,
       checkout_url: null,
       checkout_until: null,

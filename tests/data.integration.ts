@@ -8,6 +8,7 @@ import { testConfig } from "./database.js";
 import { migrate } from "../scripts/migrate.js";
 import { database } from "../src/db.js";
 import { identity, save, erase } from "../src/identity/auth.js";
+import { portal, provider, reconcile } from "../src/billing/stripe.js";
 import { membership } from "../src/billing/plans.js";
 import { create, edit, list, remove } from "../src/tasks/model.js";
 const settings = testConfig();
@@ -33,7 +34,7 @@ test("legacy push, orphan rollback, bcrypt login, IDs and paid access survive a 
   await assert.rejects(migrate(legacy), /orphaned/);
   await legacy.query(
     "INSERT INTO users(id,email,password,email_verified) VALUES('legacy','Old@example.org',$1,true)",
-    [await hash("legacy password", 10)],
+    [await hash("old123", 10)],
   );
   await legacy.query(`INSERT INTO user_preferences(user_id,theme,plan,stripe_customer_id,stripe_subscription_id,stripe_subscription_status,stripe_price_id,stripe_current_period_end)
  VALUES('legacy','dark','pro','cus_old','sub_old','active','price_old',now()+interval '30 days')`);
@@ -41,10 +42,42 @@ test("legacy push, orphan rollback, bcrypt login, IDs and paid access survive a 
   await migrate(legacy);
   const auth = identity(legacy, settings);
   const signed = await auth.api.signInEmail({
-    body: { email: "old@example.org", password: "legacy password" },
+    body: { email: "old@example.org", password: "old123" },
   });
   assert.equal(signed.user.id, "legacy");
   assert.equal((await legacy.query("SELECT theme FROM user_preferences")).rows[0].theme, "dark");
+  // No v1 preference, even one containing real identifiers, can authorize portal access.
+  const stripe = provider({
+    key: "sk_test_fixture",
+    webhook: "whsec_fixture",
+    pro: "price_old",
+    enterprise: "price_enterprise",
+  });
+  let mappedOwner = "someone-else";
+  t.mock.method(stripe.sdk.subscriptions, "list", async () => ({
+    has_more: false,
+    data: [
+      {
+        metadata: { userId: mappedOwner },
+        id: "sub_old",
+        status: "active",
+        cancel_at_period_end: false,
+        items: {
+          data: [
+            {
+              price: { id: "price_old" },
+              current_period_end: Math.floor(Date.now() / 1000) + 86400,
+            },
+          ],
+        },
+      },
+    ],
+  }));
+  await assert.rejects(reconcile(legacy, stripe), /owner/);
+  await assert.rejects(portal(legacy, stripe, "legacy", settings.origin), /No billing/);
+  assert.equal((await membership(legacy, "legacy")).plan, "free");
+  mappedOwner = "legacy";
+  await reconcile(legacy, stripe);
   await save(legacy, "legacy", { name: "New", theme: "light", timezone: "UTC" });
   assert.equal((await membership(legacy, "legacy")).plan, "pro");
   assert.deepEqual(
@@ -122,4 +155,33 @@ test("owner predicates, stable pages, status totals, quota race and retry", asyn
   await erase(pool, undefined, user);
   assert.equal((await list(pool, user, { page: 1 })).total, 0);
   await erase(pool, undefined, other);
+});
+
+test("reset links are single use, revoke prior sessions and replace the old password", async () => {
+  const auth = identity(pool, settings);
+  const email = `${randomUUID()}@example.org`;
+  const body = { email, password: "original long password" };
+  const user = (await auth.api.signUpEmail({ body: { ...body, name: "Tester" } })).user.id;
+  const token = async (action: string) => {
+    const result = await pool.query("SELECT link FROM mail WHERE recipient=$1 AND link LIKE $2", [
+      email,
+      `%/${action}?%`,
+    ]);
+    return new URL(result.rows[0].link).searchParams.get("token") ?? "";
+  };
+  await auth.api.verifyEmail({ query: { token: await token("verify") } });
+  const response = await auth.api.signInEmail({ body, asResponse: true });
+  const headers = new Headers({ cookie: response.headers.getSetCookie()[0]?.split(";")[0] ?? "" });
+  assert.equal((await auth.api.getSession({ headers }))?.user.id, user);
+  await auth.api.requestPasswordReset({ body: { email } });
+  const reset = { token: await token("reset"), newPassword: "a new long password" };
+  await auth.api.resetPassword({ body: reset });
+  await assert.rejects(auth.api.resetPassword({ body: reset }));
+  assert.equal(await auth.api.getSession({ headers }), null);
+  await assert.rejects(auth.api.signInEmail({ body }));
+  assert.equal(
+    (await auth.api.signInEmail({ body: { email, password: reset.newPassword } })).user.id,
+    user,
+  );
+  await erase(pool, undefined, user);
 });

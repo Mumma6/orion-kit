@@ -9,3 +9,5 @@ playwright-report/
 .DS_Store
 *.log
 *.pem
+.vercel/
+*.key

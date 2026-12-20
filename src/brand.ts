@@ -1,4 +1,5 @@
 export const brand = {
+  units: "tasks",
   name: "Orion Kit",
   repository: "https://github.com/Mumma6/orion-kit",
   description:

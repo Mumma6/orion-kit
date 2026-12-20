@@ -1,3 +1,4 @@
+import { plans } from "../billing/plans.js";
 import {
   ArrowRight,
   BookOpen,
@@ -79,7 +80,9 @@ export function Landing({ example }: { example: ReactNode }) {
           <section>
             <CreditCard />
             <h3>Optional billing</h3>
-            <p>Use the free plan locally. Enable Stripe with your own test keys.</p>
+            <p>
+              Start with {plans.free.limit} {brand.units}. Enable Stripe with your own test keys.
+            </p>
           </section>
         </div>
       </main>
@@ -169,7 +172,7 @@ export function Account({
                     autoComplete={login ? "current-password" : "new-password"}
                     required
                     minLength={login ? 1 : 12}
-                    maxLength={128}
+                    maxLength={login ? 255 : 128}
                   />
                   {!login && <small>Use at least 12 characters.</small>}
                 </label>

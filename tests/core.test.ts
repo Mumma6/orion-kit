@@ -56,3 +56,24 @@ test("integration and hosted environment checks", () => {
     assert.throws(() => config({ ...env, [key]: value }));
   assert.throws(() => config({ ...env, MAIL_MODE: "resend" }), /RESEND_API_KEY/);
 });
+
+test("invalid Stripe prices and missing or insecure URLs fail without leaking keys", () => {
+  const env = {
+    APP_ENV: "production",
+    APP_URL: "https://app.example.org",
+    AUTH_SECRET: "s".repeat(48),
+    DATABASE_URL: "postgres://u@example.org/app",
+    STRIPE_ENABLED: "true",
+    STRIPE_SECRET_KEY: "sk_live_fixture",
+    STRIPE_WEBHOOK_SECRET: "whsec_fixture",
+    STRIPE_PRICE_PRO: "price_a",
+    STRIPE_PRICE_ENTERPRISE: "price_b",
+  };
+  assert.ok(config(env).stripe);
+  assert.throws(() => config({ ...env, STRIPE_PRICE_ENTERPRISE: "price_a" }), /distinct/);
+  assert.throws(() => config({ ...env, APP_URL: "https://app.example.org/open" }), /APP_URL/);
+  assert.throws(
+    () => config({ ...env, STRIPE_SECRET_KEY: "sk_test_fixture" }),
+    /STRIPE_SECRET_KEY/,
+  );
+});

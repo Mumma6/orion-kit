@@ -4,7 +4,7 @@ import { database } from "../src/db.js";
 import { migrate } from "./migrate.js";
 import { provider, reconcile } from "../src/billing/stripe.js";
 import { deliver } from "../src/identity/mail.js";
-import { create } from "../src/tasks/model.js";
+import { seedFeature } from "../src/tasks/model.js";
 
 loadLocal();
 const settings = config(process.env);
@@ -36,9 +36,7 @@ try {
       ]);
       if (!row.rowCount) throw Error();
       const user = row.rows[0].id;
-      const existing = await pool.query("SELECT 1 FROM tasks WHERE user_id=$1 LIMIT 1", [user]);
-      if (!existing.rowCount)
-        await create(pool, user, { title: "Example · Customize your workspace" });
+      await seedFeature(pool, user);
       console.log("Local workspace ready.");
       break;
     }

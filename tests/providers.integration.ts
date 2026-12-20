@@ -41,6 +41,7 @@ test("checkout binds actor and price, portal rejects a stranger, redirects grant
   t.mock.method(service.sdk.checkout.sessions, "create", async (data: unknown) => {
     assert.deepEqual(data, {
       mode: "subscription",
+      subscription_data: { metadata: { userId: user } },
       customer,
       success_url: `${settings.origin}/dashboard/billing?returned=1`,
       cancel_url: `${settings.origin}/dashboard/billing`,
@@ -98,6 +99,7 @@ test("raw signatures, duplicate concurrency, rollback, retry, stale delivery, re
       data: [
         {
           status,
+          metadata: { userId: user },
           id: `sub_${user}`,
           customer,
           cancel_at_period_end: false,
@@ -208,4 +210,28 @@ test("telemetry defaults off and exports only anonymous fields when enabled", as
   assert.equal(payloads.length, 2);
   for (const payload of payloads)
     assert.doesNotMatch(payload, /email|cookie|password|token|fixture/);
+});
+
+test("disabled services stay private, browser assets contain no runtime secrets", async (t) => {
+  const app = server(pool, settings);
+  t.after(() => app.close());
+  const headers = { host: new URL(settings.origin).host };
+  const hook = await app.inject({ method: "POST", url: "/webhooks/stripe", headers, payload: {} });
+  assert.equal(hook.statusCode, 503);
+  for (const url of ["/", "/signup", "/client.js", "/style.css", "/docs"]) {
+    const res = await app.inject({ headers, url });
+    assert.equal(res.statusCode, 200);
+    for (const value of [
+      settings.secret,
+      settings.db,
+      "NEXT_PUBLIC_AXIOM_TOKEN",
+      "STRIPE_SECRET_KEY",
+    ])
+      assert.equal(res.body.includes(value), false);
+  }
+  for (const url of ["/.env", "/dist/config.js", "/src/config.ts", "/api/auth/get-session"])
+    assert.equal((await app.inject({ headers, url })).statusCode, 404);
+  const privatePage = await app.inject({ headers, url: "/dashboard/tasks" });
+  assert.equal(privatePage.headers.location, "/login?notice=expired");
+  assert.match(String(privatePage.headers["cache-control"]), /no-store/);
 });

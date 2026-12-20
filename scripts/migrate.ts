@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import type { Pool } from "pg";
-import { transaction } from "../src/db.js";
+import { database, transaction } from "../src/db.js";
 
 export async function migrate(pool: Pool) {
   await transaction(pool, async (db) => {
@@ -44,7 +44,6 @@ export async function migrate(pool: Pool) {
   });
 }
 export async function migrateUrl(url: string) {
-  const { database } = await import("../src/db.js");
   const pool = database(url);
   try {
     await migrate(pool);

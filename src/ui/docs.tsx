@@ -10,7 +10,7 @@ const chapters = [
   ["billing", "Billing", "billing"],
   ["operations", "Operations", "operations"],
   ["migration", "Migration", "migration"],
-];
+] as const;
 export function guides(app: FastifyInstance) {
   for (const [slug, label, file] of chapters) {
     const path = slug ? `/docs/${slug}` : "/docs";
@@ -18,7 +18,7 @@ export function guides(app: FastifyInstance) {
     app.get(path, async (_, res) =>
       res.type("text/html").send(
         documentPage(
-          label ?? "Docs",
+          label,
           <>
             <Top />
             <main id="main" className="wrap docs">

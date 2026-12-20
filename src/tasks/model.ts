@@ -26,7 +26,6 @@ const task = z.strictObject({
   description: z.string().nullable(),
   status: statuses,
   due: z.string().nullable(),
-  created: z.date(),
 });
 export type Task = z.infer<typeof task>;
 export const pageSize = 8;
@@ -44,7 +43,7 @@ export async function list(pool: Pool, user: string, query: z.infer<typeof listQ
     const page = Math.min(query.page, pages);
     const values = [user, pageSize, (page - 1) * pageSize];
     const result = await db.query(
-      `SELECT id,title,description,status,to_char(due_date,'YYYY-MM-DD') AS due,created_at AT TIME ZONE 'UTC' AS created
+      `SELECT id,title,description,status,to_char(due_date,'YYYY-MM-DD') AS due
  FROM tasks WHERE user_id=$1 ${query.status ? "AND status=$4" : ""} ORDER BY created_at DESC,id DESC LIMIT $2 OFFSET $3`,
       query.status ? [...values, query.status] : values,
     );
@@ -94,4 +93,9 @@ export async function edit(pool: Pool, user: string, id: number, body: unknown) 
 export async function remove(pool: Pool, user: string, id: number) {
   const result = await pool.query("DELETE FROM tasks WHERE user_id=$1 AND id=$2", [user, id]);
   if (!result.rowCount) throw new Problem(404, "Task no longer available.");
+}
+
+export async function seedFeature(pool: Pool, user: string) {
+  const existing = await pool.query("SELECT 1 FROM tasks WHERE user_id=$1 LIMIT 1", [user]);
+  if (!existing.rowCount) await create(pool, user, { title: "Example · Customize your workspace" });
 }

@@ -16,9 +16,10 @@ export const closed = (status: string | null) =>
   !status || ["canceled", "incomplete_expired"].includes(status);
 
 async function refresh(db: PoolClient, service: Provider, customer: string) {
-  const owner = await db.query("SELECT user_id FROM billing WHERE customer_id=$1 FOR UPDATE", [
-    customer,
-  ]);
+  const owner = await db.query(
+    "SELECT user_id,customer_verified FROM billing WHERE customer_id=$1 FOR UPDATE",
+    [customer],
+  );
   if (!owner.rowCount) return;
   // Read the current customer state under the same lock for webhooks and repairs.
   const { data, has_more } = await service.sdk.subscriptions.list({
@@ -30,6 +31,9 @@ async function refresh(db: PoolClient, service: Provider, customer: string) {
   if (has_more || open.length > 1)
     throw new Problem(409, "Reconcile the subscriptions in Stripe before retrying.");
   const subscription = open[0] ?? data[0];
+  const actor = owner.rows[0];
+  if (!actor.customer_verified && subscription?.metadata.userId !== actor.user_id)
+    throw new Problem(409, "Verify the imported subscription owner before enabling billing.");
   if (!subscription) {
     await db.query(
       "UPDATE billing SET plan='free',status='canceled',cancel_at_end=false WHERE customer_id=$1",
@@ -43,7 +47,7 @@ async function refresh(db: PoolClient, service: Provider, customer: string) {
   if (!item || subscription.items.data.length !== 1 || (!plan && !closed(subscription.status)))
     throw new Problem(409, "Check the configured Stripe price mapping.");
   await db.query(
-    `UPDATE billing SET plan=$2,subscription_id=$3,status=$4,price_id=$5,
+    `UPDATE billing SET customer_verified=true,plan=$2,subscription_id=$3,status=$4,price_id=$5,
  period_end=to_timestamp($6),cancel_at_end=$7,checkout_url=NULL,checkout_until=NULL WHERE customer_id=$1`,
     [
       customer,
@@ -113,7 +117,10 @@ export async function checkout(
         )
       ).id;
     if (!customer_id)
-      await db.query("UPDATE billing SET customer_id=$2 WHERE user_id=$1", [user, customer]);
+      await db.query("UPDATE billing SET customer_verified=true,customer_id=$2 WHERE user_id=$1", [
+        user,
+        customer,
+      ]);
     else {
       await refresh(db, service, customer);
       if (!closed((await membership(db, user)).status))
@@ -129,6 +136,7 @@ export async function checkout(
     const session = await service.sdk.checkout.sessions.create(
       {
         mode: "subscription",
+        subscription_data: { metadata: { userId: user } },
         customer,
         success_url: `${back}?returned=1`,
         cancel_url: back,
@@ -145,8 +153,8 @@ export async function checkout(
   });
 }
 export async function portal(pool: Pool, service: Provider, user: string, origin: string) {
-  const { customer_id } = await membership(pool, user);
-  if (!customer_id) throw new Problem(409, "No billing account yet.");
+  const { customer_id, customer_verified } = await membership(pool, user);
+  if (!customer_verified || !customer_id) throw new Problem(409, "No billing account yet.");
   return (
     await service.sdk.billingPortal.sessions.create({
       customer: customer_id,
@@ -155,7 +163,9 @@ export async function portal(pool: Pool, service: Provider, user: string, origin
   ).url;
 }
 export async function guardDeletion(db: PoolClient, service: Provider | undefined, user: string) {
-  await db.query("SELECT user_id FROM billing WHERE user_id=$1 FOR UPDATE", [user]);
+  await db.query("SELECT user_id,customer_verified FROM billing WHERE user_id=$1 FOR UPDATE", [
+    user,
+  ]);
   const current = await membership(db, user);
   if (current.checkout_until && current.checkout_until > new Date())
     throw new Problem(409, "Wait for your open checkout to expire.");

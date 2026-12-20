@@ -46,6 +46,10 @@ pnpm test:e2e
 
 The same guides are available in the app at `/docs`. The Markdown in this repository is the source of truth.
 
+## Working with agents
+
+Start with the nearest AGENTS.md. The skills in .agents/skills describe feature replacement, database changes and browser checks. GitHub Copilot also has two read-only profiles, [Orion guide](.github/agents/orion-guide.agent.md) and [Orion reviewer](.github/agents/orion-review.agent.md). Try asking the guide which files own a private feature or ask the reviewer to trace an upgrade through the data and billing tests.
+
 ## License
 
 MIT · Martin Linde Persson

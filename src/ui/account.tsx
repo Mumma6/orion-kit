@@ -1,3 +1,4 @@
+import { brand } from "../brand.js";
 import { ArrowUpRight } from "lucide-react";
 import { Dialog, type Viewer } from "./layout.js";
 import { type membership, paid, plans } from "../billing/plans.js";
@@ -97,7 +98,11 @@ export function Billing({
       <section className="box">
         <p className="kicker">Current plan</p>
         <h2>{plan.name}</h2>
-        <p>{Number.isFinite(plan.limit) ? `${plan.limit} tasks` : "Unlimited tasks"}</p>
+        <p>
+          {Number.isFinite(plan.limit)
+            ? `${plan.limit} ${brand.units}`
+            : `Unlimited ${brand.units}`}
+        </p>
         {plan.status && (
           <p>
             Subscription · {plan.status}
@@ -105,7 +110,7 @@ export function Billing({
               ` · ${plan.cancel_at_end ? "Ends " : "Period end "}${plan.period_end.toISOString().slice(0, 10)}`}
           </p>
         )}
-        {enabled && plan.customer_id && (
+        {enabled && plan.customer_verified && plan.customer_id && (
           <form method="post" action="/dashboard/portal">
             <button type="submit">
               Manage billing <ArrowUpRight />
@@ -113,7 +118,9 @@ export function Billing({
           </form>
         )}
       </section>
-      {!enabled ? (
+      {plan.customer_id && !plan.customer_verified ? (
+        <p role="status">Billing is awaiting an ownership check. Contact the administrator.</p>
+      ) : !enabled ? (
         <section className="box">
           <h2>Payments are disabled</h2>
           <p>Checkout and the customer portal require Stripe configuration.</p>
@@ -129,7 +136,7 @@ export function Billing({
             {paid.options.map((id) => (
               <section className="box" key={id}>
                 <h2>{plans[id].name}</h2>
-                <p>Unlimited tasks. Review the price and billing period on Stripe.</p>
+                <p>Unlimited {brand.units}. Review the price and billing period on Stripe.</p>
                 <form action="/dashboard/checkout" method="post">
                   <input type="hidden" name="plan" value={id} />
                   <button type="submit">
