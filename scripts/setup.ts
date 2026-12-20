@@ -2,8 +2,9 @@ import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
-import { config, localDatabase } from "../src/config.js";
-import { migrateUrl } from "./migrate.js";
+import { config, localDatabase } from "@workspace/config/server";
+import { serviceOrigin } from "@workspace/config/origins";
+import { migrateUrl } from "@workspace/database/migrate";
 
 const file = existsSync(".env") ? parseEnv(readFileSync(".env", "utf8")) : {};
 const env = { ...file, ...process.env };
@@ -14,7 +15,7 @@ const docker = !env.DATABASE_URL || env.ORION_COMPOSE === "1";
 const generated = `postgresql://orion:${encodeURIComponent(password)}@127.0.0.1:54329/`;
 const defaults: NodeJS.ProcessEnv = {
   APP_ENV: "local",
-  APP_URL: "http://127.0.0.1:3000",
+  APP_URL: "http://127.0.0.1:3001",
   AUTH_SECRET: random(),
   ...(docker
     ? {
@@ -46,7 +47,7 @@ if (docker) {
 try {
   await migrateUrl(app.db);
   if (test) await migrateUrl(test);
-  console.log(`Ready. Run pnpm dev and open ${app.origin}`);
+  console.log(`Ready. Run pnpm dev and open ${serviceOrigin(settings, "web", true)}`);
 } catch {
   throw Error(
     "Check PostgreSQL, database names and credentials. Run pnpm db:migrate for schema diagnostics.",

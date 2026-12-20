@@ -1,0 +1,36 @@
+{
+  "name": "api",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild \"src/**/*.ts*\" --outbase=src --outdir=dist --format=esm --platform=node --target=node24 --jsx=automatic",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome lint src",
+    "dev": "tsx watch --tsconfig ../../tsconfig.json --conditions=orion-source src/index.ts",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@workspace/config": "workspace:*",
+    "@workspace/database": "workspace:*",
+    "@workspace/http": "workspace:*",
+    "@workspace/payment": "workspace:*",
+    "fastify": "5.12.10",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@types/node": "24.19.5",
+    "@types/pg": "8.23.1",
+    "@workspace/typescript-config": "workspace:*",
+    "esbuild": "0.28.2",
+    "tsx": "4.23.16",
+    "typescript": "7.1.2"
+  },
+  "engines": {
+    "node": "^24.15.0 || ^26.0.0"
+  },
+  "files": [
+    "dist"
+  ]
+}

@@ -1,10 +1,10 @@
 # Orion Kit
 
-A TypeScript SaaS starter with a server-rendered React workspace, local PostgreSQL, Better Auth and optional Stripe subscriptions. One Node process serves the site, dashboard, docs and webhook. No cloud accounts required for local development.
+A TypeScript SaaS starter built with Turborepo and pnpm. Four independently runnable apps share small packages for identity, payments, email, persistence and UI. Start with a real PostgreSQL database and a local inbox. No cloud account is required.
 
 ## Start locally
 
-Use this template on GitHub and clone your copy. Install Node 24 LTS (24.15 or newer), pnpm 10.34.10 and Docker with Compose v2. For an existing local PostgreSQL 16 instance, follow [the database setup](docs/start.md) before running setup.
+Use this template on GitHub and clone your copy. Install Node 24 LTS (24.15 or newer), pnpm 10.34.10 and Docker with Compose v2. To use an existing local PostgreSQL 16 instance, follow [the database setup](apps/docs/content/start.md) first.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -12,16 +12,28 @@ pnpm setup:local
 pnpm dev
 ```
 
-Open http://127.0.0.1:3000 in a browser with JavaScript enabled. Choose Create account, use a synthetic email and open the local inbox. Verify your address, sign in, create a task and reload. The same account works after a restart. Local inbox messages are visible to other users of this machine. Never expose the development server.
+Open http://127.0.0.1:3000 with JavaScript enabled. Choose Create account, register with a synthetic email such as alex@example.org, open the local inbox and verify your address. Sign in, create a task and reload. Your account and tasks survive a restart.
 
-Setup generates `.env`, starts PostgreSQL on loopback port 54329 and migrates `orion_local` and `orion_test`. Run it again after updates. No default credentials or seeded accounts. Stop the containers with `docker compose stop`.
+| Workspace             | Local port | Responsibility                                                  |
+| --------------------- | ---------- | --------------------------------------------------------------- |
+| [web](apps/web)       | 3000       | Public site and links to the product                            |
+| [app](apps/app)       | 3001       | Accounts, private workspace, settings and checkout              |
+| [api](apps/api)       | 3002       | Signed Stripe webhooks and service health                       |
+| [docs](apps/docs)     | 3004       | Rendered guides and redirects                                   |
+| [studio](apps/studio) | 3003       | Optional local Adminer tool, started only with `pnpm db:studio` |
 
-**Upgrading an existing project?** Read the [migration guide](docs/migration.md) before connecting a database. The old Drizzle journal is incomplete. This release intentionally retires bearer clients and the separate API host.
+Setup creates a private `.env`, runs PostgreSQL on loopback port 54329 and migrates `orion_local` and `orion_test`. Run it again after updates. Stop Compose with `docker compose stop`. The inbox exposes local verification links. Never expose a development port to the network.
+
+## Adapt the template
+
+Read [how to replace features and providers](apps/docs/content/customize.md). Choose the private product in [product.ts](apps/app/src/product.ts), edit the [landing example](apps/web/src/example.tsx), set [branding](packages/config/src/brand.ts), adjust [plans](packages/types/src/plans.ts) and customize [design tokens](packages/ui/public/style.css). The example is private to each account. Turn on payments only after mapping your own prices.
+
+[Architecture and imports](apps/docs/content/architecture.md) · [Environment and deployment](apps/docs/content/operations.md) · [Billing and retries](apps/docs/content/billing.md) · [Migration and rollback](apps/docs/content/migration.md)
 
 ## Contributor checks
 
 ```sh
-pnpm doctor
+pnpm run doctor
 pnpm check
 pnpm test:db
 pnpm build
@@ -29,26 +41,18 @@ pnpm exec playwright install --only-shell chromium
 pnpm test:e2e
 ```
 
-`pnpm check` runs format verification, Biome lint, strict TypeScript, unit tests and docs validation. Run `pnpm format` to apply formatting. Integration tests and Playwright use only the local orion_test database. Playwright starts the compiled server on 127.0.0.1:3955. Use `pnpm start` to run the compiled app on the configured origin. Deployments must run `pnpm db:migrate` separately.
+`pnpm check` verifies formatting, workspace lint, strict types, the dependency graph, unit tests and docs. `pnpm format` applies formatting. Tests use an isolated loopback database. Playwright starts all four compiled services on ports 3955 through 3958. For one app use `pnpm exec turbo run build --filter=web` and `pnpm --filter web start`. Use `pnpm start` for all four after a full build.
 
-| Optional action                                          | Command                                    |
-| -------------------------------------------------------- | ------------------------------------------ |
-| Add one example task to an empty verified local account  | `SEED_EMAIL=alex@example.org pnpm db:seed` |
-| Open Adminer on 127.0.0.1:3003 with the Compose database | `pnpm db:studio`                           |
-| Process mail retries and expire old records              | `pnpm jobs`                                |
-| Reconcile configured Stripe customers                    | `pnpm billing:sync`                        |
-
-## Find your way
-
-- [Architecture and versions](docs/architecture.md) · [Replace Tasks](docs/customize.md)
-- [Environment and deployment](docs/operations.md) · [Billing and retries](docs/billing.md)
-- [Agent instructions](AGENTS.md) · [Feature skill](.agents/skills/orion-feature/SKILL.md) · [Database skill](.agents/skills/orion-data/SKILL.md) · [Browser skill](.agents/skills/orion-ui/SKILL.md)
-
-The same guides are available in the app at `/docs`. The Markdown in this repository is the source of truth.
+| Optional operation                          | Root command                               |
+| ------------------------------------------- | ------------------------------------------ |
+| Seed an empty, verified local account       | `SEED_EMAIL=alex@example.org pnpm db:seed` |
+| Apply a reviewed migration batch            | `pnpm db:migrate`                          |
+| Process mail retries and expire old records | `pnpm jobs`                                |
+| Reconcile configured Stripe customers       | `pnpm billing:sync`                        |
 
 ## Working with agents
 
-Start with the nearest AGENTS.md. The skills in .agents/skills describe feature replacement, database changes and browser checks. GitHub Copilot also has two read-only profiles, [Orion guide](.github/agents/orion-guide.agent.md) and [Orion reviewer](.github/agents/orion-review.agent.md). Try asking the guide which files own a private feature or ask the reviewer to trace an upgrade through the data and billing tests.
+Start with [AGENTS.md](AGENTS.md). Use the [feature](.agents/skills/orion-feature/SKILL.md), [adapter](.agents/skills/orion-adapter/SKILL.md), [data](.agents/skills/orion-data/SKILL.md) and [UI](.agents/skills/orion-ui/SKILL.md) skills. GitHub Copilot has read-only [guide](.github/agents/orion-guide.agent.md) and [reviewer](.github/agents/orion-review.agent.md) profiles. Ask the guide to map a change to the owning workspace or the reviewer to check a migration and its rollback plan.
 
 ## License
 

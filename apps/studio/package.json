@@ -1,0 +1,26 @@
+{
+  "name": "studio",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild \"src/**/*.ts*\" --outbase=src --outdir=dist --format=esm --platform=node --target=node24 --jsx=automatic",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome lint src",
+    "studio": "node --conditions=orion-source --import tsx src/index.ts"
+  },
+  "dependencies": {
+    "@workspace/config": "workspace:*"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@types/node": "24.19.5",
+    "@workspace/typescript-config": "workspace:*",
+    "esbuild": "0.28.2",
+    "tsx": "4.23.16",
+    "typescript": "7.1.2"
+  },
+  "files": [
+    "dist"
+  ]
+}

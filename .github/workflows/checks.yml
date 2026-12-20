@@ -24,9 +24,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm setup:local
       - run: pnpm setup:local
-      - run: pnpm doctor
+      - run: pnpm run doctor
       - run: pnpm check
       - run: pnpm test:db
-      - run: pnpm build
+      - run: pnpm build --force
       - run: pnpm exec playwright install --with-deps --only-shell chromium
       - run: pnpm test:e2e

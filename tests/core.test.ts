@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { config, localDatabase } from "../src/config.js";
-import { input, statuses } from "../src/tasks/model.js";
-import { plans } from "../src/billing/plans.js";
-import { preferences } from "../src/identity/auth.js";
+import { config, localDatabase } from "@workspace/config/server";
+import { input, statuses } from "../apps/app/src/tasks/model.js";
+import { plans } from "@workspace/payment/plans";
+import { preferences } from "@workspace/auth";
 test("original plans, four statuses and input limits", () => {
   assert.deepEqual(
     Object.values(plans).map((p) => p.limit),

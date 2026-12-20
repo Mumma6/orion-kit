@@ -1,16 +1,20 @@
+import { product } from "../apps/app/src/product.js";
+import { billing } from "@workspace/payment";
+import { resend } from "@workspace/email/transport";
+import { api } from "../apps/api/src/service.js";
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { database } from "../src/db.js";
+import { database } from "@workspace/database";
 import { testConfig } from "./database.js";
-import { migrate } from "../scripts/migrate.js";
-import { checkout, portal, provider, receive, reconcile } from "../src/billing/stripe.js";
-import { membership } from "../src/billing/plans.js";
-import { server } from "../src/server.js";
-import { create } from "../src/tasks/model.js";
-import { deliver } from "../src/identity/mail.js";
-import { observe } from "../src/observe.js";
-import { erase } from "../src/identity/auth.js";
+import { migrate } from "@workspace/database/migrate";
+import { checkout, portal, provider, receive, reconcile } from "@workspace/payment/stripe";
+import { membership } from "@workspace/payment/plans";
+import { server } from "../apps/app/src/service.js";
+import { create } from "../apps/app/src/tasks/model.js";
+import { deliver } from "@workspace/email";
+import { observe } from "@workspace/observability";
+import { erase } from "@workspace/auth";
 const settings = testConfig();
 const pool = database(settings.db);
 before(() => migrate(pool));
@@ -66,12 +70,15 @@ test("checkout binds actor and price, portal rejects a stranger, redirects grant
   );
   await assert.rejects(portal(pool, service, other, settings.origin), /No billing/);
   assert.match(await portal(pool, service, user, settings.origin), /billing.stripe.com/);
-  await assert.rejects(erase(pool, service, user), /checkout/);
+  await assert.rejects(
+    erase(pool, billing(pool, settings, service).guardDeletion, user),
+    /checkout/,
+  );
 });
 
 test("raw signatures, duplicate concurrency, rollback, retry, stale delivery, renewal and cancellation", async (t) => {
   const service = provider(keys);
-  const app = server(pool, settings, service);
+  const app = api(pool, settings, billing(pool, settings, service));
   const user = randomUUID(),
     customer = `cus_${user}`;
   await pool.query("INSERT INTO users(id,email,name) VALUES($1,$2,'A')", [
@@ -147,7 +154,10 @@ test("raw signatures, duplicate concurrency, rollback, retry, stale delivery, re
   assert.equal((await pool.query("SELECT * FROM stripe_events WHERE id=$1", [user])).rowCount, 1);
   assert.equal((await membership(pool, user)).plan, "pro");
   await create(pool, user, { title: "Above ten" });
-  await assert.rejects(erase(pool, service, user), /subscription/);
+  await assert.rejects(
+    erase(pool, billing(pool, settings, service).guardDeletion, user),
+    /subscription/,
+  );
   const notify = async () => {
     const { payload, signature } = fixture(randomUUID());
     await receive(pool, service, Buffer.from(payload), signature);
@@ -164,7 +174,7 @@ test("raw signatures, duplicate concurrency, rollback, retry, stale delivery, re
   await notify();
   assert.equal((await membership(pool, user)).plan, "free");
   await assert.rejects(create(pool, user, { title: "Denied" }), /limit/);
-  await erase(pool, service, user);
+  await erase(pool, billing(pool, settings, service).guardDeletion, user);
 });
 
 test("failed mail retries with the same provider key and concurrent workers do not double-send", async () => {
@@ -179,11 +189,11 @@ test("failed mail retries with the same provider key and concurrent workers do n
     sent.push(new Headers(options?.headers).get("Idempotency-Key") ?? "");
     return new Response(null, { status: sent.length === 1 ? 503 : 200 });
   };
-  assert.equal(await deliver(pool, mailSettings, send), false);
+  assert.equal(await deliver(pool, mailSettings, resend(mailSettings.resend, send)), false);
   await pool.query("UPDATE mail SET retry_at=now() WHERE id=$1", [id]);
   const result = await Promise.all([
-    deliver(pool, mailSettings, send),
-    deliver(pool, mailSettings, send),
+    deliver(pool, mailSettings, resend(mailSettings.resend, send)),
+    deliver(pool, mailSettings, resend(mailSettings.resend, send)),
   ]);
   assert.equal(result.filter(Boolean).length, 1);
   assert.deepEqual(sent, [id, id]);
@@ -216,9 +226,16 @@ test("disabled services stay private, browser assets contain no runtime secrets"
   const app = server(pool, settings);
   t.after(() => app.close());
   const headers = { host: new URL(settings.origin).host };
-  const hook = await app.inject({ method: "POST", url: "/webhooks/stripe", headers, payload: {} });
+  const webhook = api(pool, settings);
+  t.after(() => webhook.close());
+  const hook = await webhook.inject({
+    method: "POST",
+    url: "/webhooks/stripe",
+    headers,
+    payload: {},
+  });
   assert.equal(hook.statusCode, 503);
-  for (const url of ["/", "/signup", "/client.js", "/style.css", "/docs"]) {
+  for (const url of ["/login", "/signup", "/client.js", "/style.css", "/mark.svg"]) {
     const res = await app.inject({ headers, url });
     assert.equal(res.statusCode, 200);
     for (const value of [
@@ -231,7 +248,31 @@ test("disabled services stay private, browser assets contain no runtime secrets"
   }
   for (const url of ["/.env", "/dist/config.js", "/src/config.ts", "/api/auth/get-session"])
     assert.equal((await app.inject({ headers, url })).statusCode, 404);
-  const privatePage = await app.inject({ headers, url: "/dashboard/tasks" });
-  assert.equal(privatePage.headers.location, "/login?notice=expired");
-  assert.match(String(privatePage.headers["cache-control"]), /no-store/);
+  for (const url of [
+    ...product.navigation.map((item) => item.href),
+    "/dashboard/settings",
+    "/dashboard/billing",
+  ]) {
+    const privatePage = await app.inject({ headers, url });
+    assert.equal(privatePage.headers.location, "/login?notice=expired", url);
+    assert.match(String(privatePage.headers["cache-control"]), /no-store/);
+  }
+});
+
+test("an alternative mail transport receives the same envelope without a Resend key", async () => {
+  const id = randomUUID();
+  const recipient = "local@example.org";
+  await pool.query(
+    "INSERT INTO mail(id,recipient,link,subject,capture) VALUES($1,$2,$3,'Verify',false)",
+    [id, recipient, `${settings.origin}/verify?token=${id}`],
+  );
+  const delivered: string[] = [];
+  const result = await deliver(pool, settings, async (message) => {
+    assert.equal(message.to, recipient);
+    assert.match(message.html, /Verify/);
+    delivered.push(message.id);
+  });
+  assert.equal(result, true);
+  assert.deepEqual(delivered, [id]);
+  assert.equal((await pool.query("SELECT id FROM mail WHERE id=$1", [id])).rowCount, 0);
 });

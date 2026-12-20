@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { test, expect, type Page, type TestInfo } from "@playwright/test";
 import { AxeBuilder } from "@axe-core/playwright";
-import { brand } from "../src/brand.js";
+import { brand } from "@workspace/config/brand";
 const password = "example long password";
 const account = () => `${randomUUID()}@example.org`;
 
@@ -64,7 +64,7 @@ test("landing through CRUD, settings, billing, recovery and account lifecycle", 
     if (response.status() >= 400) errors.push(new URL(response.url()).pathname);
   });
   const email = account();
-  await page.goto("/");
+  await page.goto("http://127.0.0.1:3956/");
   await expect(page.locator(".logo").first()).toHaveText(brand.name);
   await review(page, info, "landing");
   console.log(
@@ -82,6 +82,7 @@ test("landing through CRUD, settings, billing, recovery and account lifecycle", 
     }),
   );
   await page.getByRole("link", { name: "Create account" }).click();
+  expect(new URL(page.url()).port).toBe("3955");
   await review(page, info, "signup");
   await register(page, email);
   await expect(page.getByText("No tasks yet")).toBeVisible();
@@ -182,11 +183,12 @@ test("one browser, two accounts and no stale reads or writes", async ({ page }) 
   expect(foreign.status()).toBe(403);
 });
 test("docs aliases, quick start, zoom-width reflow and theme controls", async ({ page }, info) => {
-  await page.goto("/docs/architecture/overview/");
+  await page.goto("http://127.0.0.1:3956/docs/architecture/overview/");
   await expect(page).toHaveURL(/\/docs\/architecture$/);
+  expect(new URL(page.url()).port).toBe("3957");
   await review(page, info, "docs");
   await page.setViewportSize({ width: 320, height: 780 });
-  await page.goto("/");
+  await page.goto("http://127.0.0.1:3956/");
   await page.getByRole("link", { name: "Quick start" }).click();
   await expect(page.locator("code")).toContainText("pnpm setup:local");
   await page.getByRole("button", { name: "Switch color theme" }).click();

@@ -1,0 +1,41 @@
+{
+  "name": "@workspace/config",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild \"src/**/*.ts*\" --outbase=src --outdir=dist --format=esm --platform=node --target=node24 --jsx=automatic",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome lint src"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@types/node": "24.19.5",
+    "@workspace/typescript-config": "workspace:*",
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2"
+  },
+  "exports": {
+    "./brand": {
+      "types": "./src/brand.ts",
+      "orion-source": "./src/brand.ts",
+      "default": "./dist/brand.js"
+    },
+    "./server": {
+      "types": "./src/server.ts",
+      "orion-source": "./src/server.ts",
+      "default": "./dist/server.js"
+    },
+    "./origins": {
+      "types": "./src/origins.ts",
+      "orion-source": "./src/origins.ts",
+      "default": "./dist/origins.js"
+    }
+  },
+  "files": [
+    "dist"
+  ]
+}

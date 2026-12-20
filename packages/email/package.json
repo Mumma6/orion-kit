@@ -1,0 +1,43 @@
+{
+  "name": "@workspace/email",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild \"src/**/*.ts*\" --outbase=src --outdir=dist --format=esm --platform=node --target=node24 --jsx=automatic",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome lint src"
+  },
+  "dependencies": {
+    "@workspace/config": "workspace:*",
+    "@workspace/database": "workspace:*",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@types/node": "24.19.5",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@workspace/typescript-config": "workspace:*",
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/mail.tsx",
+      "orion-source": "./src/mail.tsx",
+      "default": "./dist/mail.js"
+    },
+    "./transport": {
+      "types": "./src/transport.ts",
+      "orion-source": "./src/transport.ts",
+      "default": "./dist/transport.js"
+    }
+  },
+  "files": [
+    "dist"
+  ]
+}

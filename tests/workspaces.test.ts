@@ -1,0 +1,134 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { dirname, join, resolve, sep } from "node:path";
+import { apiConfig, config } from "@workspace/config/server";
+import { endpoint } from "@workspace/config/origins";
+import { preview as workspacePreview } from "../apps/app/src/preview.js";
+import { preview as apiPreview } from "../apps/api/src/preview.js";
+import { web } from "../apps/web/src/service.js";
+import { docs } from "../apps/docs/src/service.js";
+
+test("the Turbo graph contains every service, only public package imports and no cycles", () => {
+  assert.ok(!existsSync("src"));
+  const graph = new Map<string, string[]>();
+  for (const parent of ["apps", "packages"]) {
+    for (const name of readdirSync(parent)) {
+      const dir = join(parent, name);
+      if (!existsSync(join(dir, "package.json"))) continue;
+      const manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+      if (manifest.name === "@workspace/typescript-config") continue;
+      for (const command of ["build", "lint", "typecheck"])
+        assert.ok(manifest.scripts[command], `${dir} ${command}`);
+      const deps = Object.keys(manifest.dependencies);
+      graph.set(
+        manifest.name,
+        deps.filter((d) => d.startsWith("@workspace/")),
+      );
+      const source = join(dir, "src");
+      for (const file of readdirSync(source, { recursive: true, encoding: "utf8" })) {
+        if (!/\.tsx?$/.test(file)) continue;
+        const path = join(source, file);
+        for (const [, spec] of readFileSync(path, "utf8").matchAll(
+          /(?:from\s+|import\s*\(?\s*)["']([^"']+)["']/g,
+        )) {
+          assert.ok(spec);
+          if (spec.startsWith(".")) {
+            assert.ok(
+              resolve(dirname(path), spec).startsWith(resolve(dir) + sep),
+              `${path} leaves its workspace`,
+            );
+          } else if (!spec.startsWith("node:")) {
+            const id = spec
+              .split("/")
+              .slice(0, spec.startsWith("@") ? 2 : 1)
+              .join("/");
+            assert.ok(deps.includes(id), `${path} must declare ${id}`);
+            assert.ok(!["app", "web", "docs", "api", "studio"].includes(id), path);
+          }
+        }
+      }
+    }
+  }
+  function visit(id: string, trail: string[]): string[] {
+    assert.ok(!trail.includes(id), [...trail, id].join(" -> "));
+    const children = graph.get(id);
+    assert.ok(children, id);
+    return [id, ...children.flatMap((child) => visit(child, [...trail, id]))];
+  }
+  for (const id of graph.keys()) visit(id, []);
+  for (const id of ["web", "app", "api", "docs", "studio"]) assert.ok(graph.has(id));
+  for (const id of ["web", "docs"])
+    assert.ok(
+      visit(id, []).every((dep) => !/^@workspace\/(auth|database|email|payment|jobs)$/.test(dep)),
+    );
+});
+test("public services use separate origins and never require application credentials", async (t) => {
+  const env = {
+    APP_ENV: "production",
+    WEB_URL: "https://site.example.org",
+    APP_URL: "https://app.example.org",
+    DOCS_URL: "https://guides.example.org",
+  };
+  const site = web(env).app;
+  const guides = docs(env).app;
+  t.after(async () => {
+    await site.close();
+    await guides.close();
+  });
+  assert.equal((await site.inject("/signup")).headers.location, `${env.APP_URL}/signup`);
+  assert.equal(
+    (await site.inject("/docs/architecture")).headers.location,
+    `${env.DOCS_URL}/docs/architecture`,
+  );
+  assert.equal((await guides.inject("/docs/architecture")).statusCode, 200);
+  assert.equal(
+    (await site.inject("/dashboard/tasks?page=2")).headers.location,
+    `${env.APP_URL}/dashboard/tasks?page=2`,
+  );
+  assert.throws(() => web({ ...env, APP_URL: "https://app.example.org/path" }), /APP_URL/);
+  const api = {
+    APP_ENV: "production",
+    API_URL: "https://api.example.org",
+    DATABASE_URL: "postgres://role@db.example.org/orion",
+  };
+  assert.ok(apiConfig(api));
+  assert.throws(
+    () => apiConfig({ ...api, DATABASE_URL: `${api.DATABASE_URL}?sslmode=disable` }),
+    /sslmode/,
+  );
+});
+test("each PR service is read-only even with private settings present", async (t) => {
+  const env = {
+    VERCEL_ENV: "preview",
+    VERCEL_URL: "pr.example.org",
+    APP_ENV: "production",
+    AUTH_SECRET: "private-preview-sentinel",
+    DATABASE_URL: "postgres://role@db.example.org/app",
+  };
+  assert.throws(() => config(env), /Read-only/);
+  assert.throws(() => apiConfig(env), /Read-only/);
+  const workspace = workspacePreview(endpoint("app", env));
+  const api = apiPreview(endpoint("api", env));
+  const site = web(env).app;
+  const guide = docs(env).app;
+  for (const [app, path] of [
+    [workspace, "/"],
+    [api, "/"],
+    [site, "/"],
+    [guide, "/docs"],
+  ] as const) {
+    t.after(() => app.close());
+    const response = await app.inject(path);
+    assert.equal(response.statusCode, 200);
+    assert.match(response.body, /preview/i);
+    assert.doesNotMatch(response.body, /private-preview-sentinel|<form/);
+  }
+  for (const instance of [workspace, api])
+    assert.equal((await instance.inject("/health")).statusCode, 503);
+  assert.equal(
+    (await api.inject({ method: "POST", url: "/webhooks/stripe", payload: {} })).statusCode,
+    503,
+  );
+  assert.equal((await workspace.inject("/mail")).statusCode, 404);
+});

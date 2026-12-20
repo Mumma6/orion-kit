@@ -1,40 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": null,
-  "installCommand": "cd ../.. && npx --yes pnpm@10.34.10 install --frozen-lockfile",
-  "buildCommand": "cd ../.. && npm run build:preview -- web",
-  "outputDirectory": "dist",
-  "cleanUrls": true,
-  "headers": [
-    {
-      "source": "/(.*)",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex"
-        },
-        {
-          "key": "Referrer-Policy",
-          "value": "no-referrer"
-        }
-      ]
-    }
-  ],
-  "redirects": [
-    {
-      "source": "/dashboard/:path*",
-      "destination": "/docs",
-      "permanent": false
-    },
-    {
-      "source": "/login",
-      "destination": "/docs",
-      "permanent": false
-    },
-    {
-      "source": "/signup",
-      "destination": "/docs",
-      "permanent": false
-    }
-  ]
+  "framework": "fastify",
+  "installCommand": "cd ../.. && npx --yes pnpm@10.34.10 install --frozen-lockfile && npx --yes pnpm@10.34.10 exec turbo run build --filter=web"
 }

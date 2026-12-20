@@ -1,10 +1,9 @@
 import { readdirSync } from "node:fs";
-import { config, loadLocal, localDatabase } from "../src/config.js";
-import { database } from "../src/db.js";
-import { migrate } from "./migrate.js";
-import { provider, reconcile } from "../src/billing/stripe.js";
-import { deliver } from "../src/identity/mail.js";
-import { seedFeature } from "../src/tasks/model.js";
+import { config, loadLocal } from "@workspace/config/server";
+import { database } from "@workspace/database";
+import { migrate, migrations } from "@workspace/database/migrate";
+import { billing } from "@workspace/payment";
+import { runJobs } from "@workspace/jobs";
 
 loadLocal();
 const settings = config(process.env);
@@ -19,8 +18,7 @@ try {
     case "doctor": {
       const status = await pool.query("SELECT count(*)::int AS versions FROM orion_versions");
       if (
-        status.rows[0].versions !==
-        readdirSync("migrations").filter((f) => f.endsWith(".sql")).length
+        status.rows[0].versions !== readdirSync(migrations).filter((f) => f.endsWith(".sql")).length
       )
         throw Error("Pending migrations");
       console.log(
@@ -28,35 +26,15 @@ try {
       );
       break;
     }
-    case "seed": {
-      if (settings.mode !== "local") throw Error();
-      localDatabase(settings.db);
-      const row = await pool.query("SELECT id FROM users WHERE email=$1 AND email_verified", [
-        process.env.SEED_EMAIL?.toLowerCase(),
-      ]);
-      if (!row.rowCount) throw Error();
-      const user = row.rows[0].id;
-      await seedFeature(pool, user);
-      console.log("Local workspace ready.");
-      break;
-    }
     case "sync":
       if (!settings.stripe) throw Error();
-      await reconcile(pool, provider(settings.stripe));
+      await billing(pool, settings).reconcile();
       console.log("Billing reconciliation complete.");
       break;
     case "jobs": {
-      await pool.query("DELETE FROM requests WHERE until_at<now()");
-      await pool.query('DELETE FROM session WHERE "expiresAt"<now()');
-      await pool.query('DELETE FROM verification WHERE "expiresAt"<now()');
-      await pool.query("DELETE FROM mail WHERE created_at<now()-interval '1 hour'");
-      let processed = 0;
-      while (processed < 20 && (await deliver(pool, settings))) processed++;
-      const failed = await pool.query(
-        "SELECT count(*)::int AS n FROM mail WHERE NOT capture AND attempts>0",
-      );
-      console.log(JSON.stringify({ processed, failed: failed.rows[0].n }));
-      if (failed.rows[0].n) process.exitCode = 1;
+      const report = await runJobs(pool, settings);
+      console.log(JSON.stringify(report));
+      if (report.failed) process.exitCode = 1;
       break;
     }
     default:
@@ -64,10 +42,9 @@ try {
   }
 } catch (error) {
   const hints: Record<string, string> = {
-    seed: "Use SEED_EMAIL for a verified local user.",
     sync: "Check Stripe configuration and subscription mappings.",
     doctor: "Run setup:local or check the database and pending migrations.",
-    migrate: "Check connectivity and docs/migration.md for legacy prerequisites.",
+    migrate: "Check connectivity and apps/docs/content/migration.md for legacy prerequisites.",
   };
   const diagnostic =
     error instanceof Error &&
