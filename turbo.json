@@ -1,7 +1,11 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
   "ui": "stream",
-  "globalDependencies": ["packages/typescript-config/base.json", "biome.json"],
+  "globalDependencies": [
+    "packages/typescript-config/base.json",
+    "biome.json",
+    "scripts/pack-resources.mjs"
+  ],
   "tasks": {
     "build": {
       "dependsOn": ["^build", "typecheck"],
