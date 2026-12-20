@@ -150,3 +150,80 @@ test("every deployment root has a discoverable Fastify entry and its own filtere
   }
   assert.equal(existsSync("apps/studio/vercel.json"), false);
 });
+
+test("Vercel production can serve the public site and guides with system variables alone", async (t) => {
+  const env = {
+    VERCEL_ENV: "production",
+    VERCEL_PROJECT_PRODUCTION_URL: "site.example.org",
+    VERCEL_URL: "build.example.org",
+  };
+  const site = web(Fastify(httpOptions), env);
+  t.after(() => site.app.close());
+  assert.equal(site.settings.origin, "https://site.example.org");
+  assert.equal(site.settings.mode, "production");
+  const home = await site.app.inject({ url: "/", headers: { host: "untrusted.example.org" } });
+  assert.equal(home.statusCode, 200);
+  assert.match(home.body, /Setup guide/);
+  assert.doesNotMatch(home.body, /href="\/(login|signup)"|Public preview|untrusted\.example/);
+  for (const asset of [
+    "/style.css",
+    "/client.js",
+    "/mark.svg",
+    "/inter.woff2",
+    "/space-grotesk.woff2",
+  ])
+    assert.equal((await site.app.inject(asset)).statusCode, 200, asset);
+  assert.equal((await site.app.inject("/health")).statusCode, 200);
+  assert.equal(
+    (await site.app.inject("/reset?token=do-not-forward")).headers.location,
+    "/#quickstart",
+  );
+  assert.match(
+    (await site.app.inject("/docs?token=do-not-forward")).headers.location ?? "",
+    /^https:\/\/[^?]+#start-locally$/,
+  );
+
+  const guide = docs(Fastify(httpOptions), {
+    VERCEL_ENV: "production",
+    VERCEL_URL: "docs.example.org",
+  });
+  t.after(() => guide.app.close());
+  assert.equal(guide.settings.origin, "https://docs.example.org");
+  const start = await guide.app.inject("/docs");
+  assert.equal(start.statusCode, 200);
+  assert.doesNotMatch(start.body, /href="\/(login|signup)"|Public preview/);
+  assert.equal((await guide.app.inject("/login")).headers.location, "/docs");
+  assert.throws(() => config(env), /APP_ENV/);
+  assert.throws(() => apiConfig(env), /APP_ENV/);
+});
+
+test("hosted public routing honors configured links and rejects invalid settings", async (t) => {
+  const env = {
+    VERCEL_ENV: "production",
+    VERCEL_URL: "deploy.example.org",
+    WEB_URL: "https://custom.example.org",
+    DOCS_URL: "https://docs.example.org",
+  };
+  const { app, settings } = web(Fastify(httpOptions), env);
+  t.after(() => app.close());
+  assert.equal(settings.origin, env.WEB_URL);
+  assert.equal(
+    (await app.inject("/docs/architecture")).headers.location,
+    env.DOCS_URL + "/docs/architecture",
+  );
+  assert.doesNotMatch((await app.inject("/")).body, /href="\/signup"/);
+  for (const [key, value] of Object.entries({
+    APP_ENV: "local",
+    WEB_URL: "http://localhost",
+    DOCS_URL: "",
+    APP_URL: env.WEB_URL,
+    AXIOM_TOKEN: "short",
+  })) {
+    assert.throws(() => web(Fastify(httpOptions), { ...env, [key]: value }), new RegExp(key));
+  }
+  assert.throws(
+    () => web(Fastify(httpOptions), { ...env, AXIOM_TOKEN: "incomplete" }),
+    /AXIOM_DATASET/,
+  );
+  assert.throws(() => web(Fastify(httpOptions), { APP_ENV: "production" }), /WEB_URL/);
+});

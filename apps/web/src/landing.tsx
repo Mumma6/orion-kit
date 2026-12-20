@@ -12,10 +12,18 @@ import type { ReactNode } from "react";
 import { brand } from "@workspace/config/brand";
 import { Logo, Scene, Top } from "@workspace/ui/layout";
 
-export function Landing({ example, preview = false }: { example: ReactNode; preview?: boolean }) {
+export function Landing({
+  example,
+  preview,
+  hasWorkspace,
+}: {
+  example: ReactNode;
+  preview: boolean;
+  hasWorkspace: boolean;
+}) {
   return (
     <>
-      <Top preview={preview} />
+      <Top hasWorkspace={hasWorkspace} />
       <main id="main" className="wrap">
         <section className="hero">
           <div>
@@ -29,8 +37,8 @@ export function Landing({ example, preview = false }: { example: ReactNode; prev
             </h1>
             <p>{brand.description} Run it on your machine without a vendor account.</p>
             <div className="row actions">
-              <a className="btn primary" href={preview ? "/docs" : "/signup"}>
-                {preview ? "Setup guide" : "Create account"} <ArrowRight />
+              <a className="btn primary" href={hasWorkspace ? "/signup" : "/docs"}>
+                {hasWorkspace ? "Create account" : "Setup guide"} <ArrowRight />
               </a>
               <a className="btn" href="#quickstart">
                 <Terminal />

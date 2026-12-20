@@ -1,4 +1,3 @@
-import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import type { FastifyInstance } from "fastify";
 import { documentPage, Logo, Theme } from "./layout.js";
@@ -21,7 +20,6 @@ export function renderError(message: string) {
 
 // Explicit allowlist. Resolve from the package, independently of the caller's working directory.
 export function assets(app: FastifyInstance) {
-  const require = createRequire(import.meta.url);
   const files = [
     ["style.css", "text/css", new URL("../public/style.css", import.meta.url)],
     ["client.js", "text/javascript", new URL("../public/client.js", import.meta.url)],
@@ -29,13 +27,17 @@ export function assets(app: FastifyInstance) {
     [
       "inter.woff2",
       "font/woff2",
-      require.resolve("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2"),
+      new URL(
+        import.meta.resolve("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2"),
+      ),
     ],
     [
       "space-grotesk.woff2",
       "font/woff2",
-      require.resolve(
-        "@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2",
+      new URL(
+        import.meta.resolve(
+          "@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2",
+        ),
       ),
     ],
   ] as const;
