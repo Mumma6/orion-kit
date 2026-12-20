@@ -1,23 +1,12 @@
 import type { FastifyInstance } from "fastify";
-import { readFileSync } from "node:fs";
+import { resources as chapters } from "./resources.js";
 import { marked } from "marked";
 import { documentPage, Top } from "@workspace/ui/layout";
 
-export const chapters = [
-  ["", "Quick start", "start"],
-  ["architecture", "Architecture", "architecture"],
-  ["customize", "Customization", "customize"],
-  ["billing", "Billing", "billing"],
-  ["operations", "Operations", "operations"],
-  ["migration", "Migration", "migration"],
-] as const;
 export function guides(app: FastifyInstance, { preview = false, hasWorkspace = false } = {}) {
-  for (const [slug, label, file] of chapters) {
+  for (const [slug, label, markdown] of chapters) {
     const path = slug ? `/docs/${slug}` : "/docs";
-    const html = marked.parse(
-      readFileSync(new URL(`../content/${file}.md`, import.meta.url), "utf8"),
-      { async: false },
-    );
+    const html = marked.parse(markdown, { async: false });
     app.get(path, async (_, res) =>
       res.type("text/html").send(
         documentPage(
