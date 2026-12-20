@@ -1,12 +1,11 @@
 ---
-
 name: orion-feature
-description: Add or replace a private feature in Orion Kit, including its workspace navigation, forms, persistence and removal of Tasks.
+description: Add or replace an Orion SaaS feature across contract, persistence, Next.js API, typed client and dashboard.
 ---
 
-Read apps/docs/content/customize.md and apps/AGENTS.md. Trace the navigation and action imports in apps/app/src/product.ts and the public example in apps/web/src/service.tsx.
+Follow `apps/docs/src/content/docs/docs/tasks.md` and `customize.md` beside it.
 
-1. Keep input parsing, owner-scoped operations and views in a feature directory. Use the existing authenticated dispatch and return a local path after a write.
-2. Keep landing examples separate from real account rows. Preserve the settings slot or return null if unused. Update billing copy if the unit of usage changes.
-3. Prove persistence after reload and deny another account’s edit. Check history navigation after sign-out. Verify the feature can be removed without rewriting identity.
-4. Run pnpm check, pnpm test:db, pnpm build and pnpm test:e2e.
+1. Define a strict input and explicit response in `packages/contracts`. Export the subpath and write tests for extra and missing fields.
+2. Write owner-scoped Drizzle operations and test them on `orion_test`. Reuse the API authentication boundary. Validate body, dynamic params and query separately.
+3. Add a client method. Key TanStack queries by account and filter. Use React Hook Form and the shared schema for interactive edits. Include failure and stale-account behavior.
+4. Verify with `pnpm check`, `pnpm test:integration`, `pnpm build` and `pnpm test:e2e`. Update navigation, local seed, marketing examples and documentation if the reference product changes.

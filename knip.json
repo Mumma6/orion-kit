@@ -1,0 +1,11 @@
+{
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/*.ts", "e2e/**/*.spec.ts"],
+      "project": ["scripts/**/*.ts", "e2e/**/*.ts", "*.ts"]
+    },
+    "packages/*": {
+      "entry": ["src/index.ts", "test/**/*.test.ts"]
+    }
+  }
+}

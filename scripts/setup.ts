@@ -2,17 +2,20 @@ import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
-import { config, localDatabase } from "@workspace/config/server";
-import { serviceOrigin } from "@workspace/config/origins";
+import { serverConfig } from "@workspace/config/server";
+import { localUrl } from "@workspace/database";
 import { migrateUrl } from "@workspace/database/migrate";
 
+if (process.env.VERCEL_ENV) throw Error("Run setup locally.");
 const file = existsSync(".env") ? parseEnv(readFileSync(".env", "utf8")) : {};
 const env = { ...file, ...process.env };
 if ((env.APP_ENV ?? "local") !== "local") throw Error("Run setup only in APP_ENV=local.");
 const random = () => randomBytes(32).toString("hex");
 const password = env.POSTGRES_PASSWORD ?? random();
-const docker = !env.DATABASE_URL || env.ORION_COMPOSE === "1";
 const generated = `postgresql://orion:${encodeURIComponent(password)}@127.0.0.1:54329/`;
+const docker =
+  !env.DATABASE_URL ||
+  (env.ORION_COMPOSE === "1" && env.DATABASE_URL === generated + "orion_local");
 const defaults: NodeJS.ProcessEnv = {
   APP_ENV: "local",
   APP_URL: "http://127.0.0.1:3001",
@@ -27,10 +30,8 @@ const defaults: NodeJS.ProcessEnv = {
     : {}),
 };
 const settings = { ...defaults, ...env };
-const app = config(settings);
-const test = settings.TEST_DATABASE_URL
-  ? localDatabase(settings.TEST_DATABASE_URL, true)
-  : undefined;
+const app = serverConfig(settings);
+const test = localUrl(settings.TEST_DATABASE_URL, "test");
 const lines = Object.entries(defaults)
   .filter(([key]) => env[key] === undefined)
   .map(([key, value]) => `${key}=${value}`);
@@ -45,9 +46,9 @@ if (docker) {
   }
 }
 try {
-  await migrateUrl(app.db);
-  if (test) await migrateUrl(test);
-  console.log(`Ready. Run pnpm dev and open ${serviceOrigin(settings, "web", true)}`);
+  await migrateUrl(app.database);
+  await migrateUrl(test);
+  console.log(`Ready. Run pnpm dev and open http://127.0.0.1:3000`);
 } catch {
   throw Error(
     "Check PostgreSQL, database names and credentials. Run pnpm db:migrate for schema diagnostics.",

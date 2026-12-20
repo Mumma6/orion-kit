@@ -1,0 +1,79 @@
+@import "@workspace/ui/styles.css";
+@source "./";
+
+.kicker {
+  @apply text-xs font-semibold tracking-[.13em] text-accent-foreground uppercase;
+}
+.universe {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: end;
+  min-height: clamp(25rem, 37vw, 32rem);
+  padding: clamp(1rem, 3vw, 2.6rem);
+  border-radius: 2rem;
+  background: radial-gradient(
+    ellipse at 82% 65%,
+    #faad9b 4%,
+    #7f60e6 34%,
+    #302672 59%,
+    #110f2b 90%
+  );
+  box-shadow: inset 0 0 1px 1px #ffffff30;
+}
+.stars {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle, #fff 0.6px, transparent 1px),
+    radial-gradient(circle, #e4ddff 0.8px, transparent 1.4px),
+    radial-gradient(circle, #fff 1px, transparent 1.4px);
+  background-size:
+    39px 79px,
+    87px 61px,
+    147px 113px;
+  opacity: 0.65;
+}
+.moon {
+  position: absolute;
+  right: 17%;
+  top: 9%;
+  width: 18%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 29% 27%,
+    #19153c 10%,
+    #302473 45%,
+    #9777e2 65%,
+    #ffd1b6 74%
+  );
+  box-shadow:
+    8px 10px 24px #e58db399,
+    inset -2px -3px 4px #ffe2b8;
+}
+.orbit {
+  position: absolute;
+  top: 15%;
+  left: 10%;
+  width: 110%;
+  height: 26%;
+  border: 1px solid #fff6;
+  transform: rotate(-23deg);
+  border-radius: 50%;
+  box-shadow: 0 12px 0 -11px #ffffff45;
+}
+.horizon {
+  position: absolute;
+  left: -42%;
+  top: 42%;
+  width: 240%;
+  height: 140%;
+  transform: rotate(-9deg);
+  border-radius: 100%;
+  background: linear-gradient(180deg, #c8a9ff -2%, #482b96 4%, #130f29 19%);
+  box-shadow:
+    0 -3px 5px #ffe8c7,
+    0 -8px 35px #ff978c,
+    inset 0 3px 9px #ffd6c4;
+}

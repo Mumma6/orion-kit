@@ -1,23 +1,30 @@
-export type MailEnvelope = {
-  id: string;
-  to: string;
-  subject: string;
-  html: string;
-};
-export type MailTransport = (mail: MailEnvelope) => Promise<void>;
+import { brand } from "@workspace/config/brand";
+import { createElement } from "react";
+import { Resend } from "resend";
+import { render } from "react-email";
+import { subjects } from "./layout";
+import VerifyAddress from "./templates/verify";
+import ResetPassword from "./templates/reset";
 
-export function resend(api: { key: string; from: string }, send = fetch): MailTransport {
-  return async ({ id, to, subject, html }) => {
-    const result = await send("https://api.resend.com/emails", {
-      method: "POST",
-      signal: AbortSignal.timeout(4500),
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${api.key}`,
-        "Idempotency-Key": id,
-      },
-      body: JSON.stringify({ from: api.from, to: [to], subject, html }),
-    });
-    if (!result.ok) throw Error("Email delivery failed");
+interface Delivery {
+  id: string;
+  recipient: string;
+  subject: string;
+  link: string;
+}
+export type MailTransport = (letter: Delivery) => Promise<void>;
+
+export function resend(key: string, from: string): MailTransport {
+  const client = new Resend(key);
+  return async ({ id, recipient, subject, link }) => {
+    if (subject !== subjects.verify && subject !== subjects.reset)
+      throw Error("Unknown account email.");
+    const template = subject === subjects.verify ? VerifyAddress : ResetPassword;
+    const html = await render(createElement(template, { link }));
+    const { data, error } = await client.emails.send(
+      { from, to: recipient, subject: `${brand.name} · ${subject}`, html },
+      { idempotencyKey: id, signal: AbortSignal.timeout(5000) },
+    );
+    if (error || !data?.id) throw Error("Email delivery failed.");
   };
 }

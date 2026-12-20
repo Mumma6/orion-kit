@@ -4,48 +4,37 @@
   "version": "2.0.0",
   "type": "module",
   "scripts": {
-    "build": "esbuild \"src/**/*.ts*\" --outbase=src --outdir=dist --format=esm --platform=node --target=node24 --jsx=automatic && node ../../scripts/pack-resources.mjs",
-    "typecheck": "tsc --noEmit",
-    "lint": "biome lint src"
+    "typecheck": "tsc --noEmit"
+  },
+  "exports": {
+    "./cn": "./src/cn.ts",
+    "./styles.css": "./src/styles.css",
+    "./button": "./src/button.tsx",
+    "./input": "./src/input.tsx",
+    "./brand": "./src/brand.tsx",
+    "./dialog": "./src/dialog.tsx",
+    "./theme": "./src/theme.tsx"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.3.2",
     "@fontsource-variable/space-grotesk": "5.3.1",
-    "@workspace/config": "workspace:*",
-    "@workspace/types": "workspace:*",
-    "fastify": "5.12.10",
+    "@radix-ui/react-dialog": "1.3.6",
+    "@radix-ui/react-slot": "1.5.4",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
     "lucide-react": "1.94.0",
+    "next-themes": "0.4.6",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "tailwind-merge": "3.7.3",
+    "tailwindcss": "4.3.5",
+    "tw-animate-css": "1.5.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.11",
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@workspace/typescript-config": "workspace:*",
-    "esbuild": "0.28.2",
-    "typescript": "7.1.2"
-  },
-  "exports": {
-    "./assets": {
-      "types": "./src/assets.tsx",
-      "orion-source": "./src/assets.tsx",
-      "default": "./dist/assets.js"
-    },
-    "./layout": {
-      "types": "./src/layout.tsx",
-      "orion-source": "./src/layout.tsx",
-      "default": "./dist/layout.js"
-    },
-    "./status": {
-      "types": "./src/status.tsx",
-      "orion-source": "./src/status.tsx",
-      "default": "./dist/status.js"
-    }
-  },
-  "files": [
-    "dist",
-    "public"
-  ]
+    "typescript": "6.0.3"
+  }
 }

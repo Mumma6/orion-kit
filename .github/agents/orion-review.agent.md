@@ -1,5 +1,4 @@
 ---
-
 name: Orion reviewer
 description: Review an Orion change for account isolation, billing correctness and upgrade safety using repository evidence.
 tools: ["read", "search"]

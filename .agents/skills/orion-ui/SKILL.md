@@ -1,9 +1,11 @@
 ---
-
 name: orion-ui
-description: Design and verify Orion public pages, account flows, dashboard, email previews and docs in both themes and viewport sizes.
+description: Build or review responsive Next.js dashboard forms, marketing pages, design tokens and accessible React components in Orion.
 ---
 
-Use the tokens in packages/ui/public/style.css and primitives in packages/ui/src/layout.tsx. Keep fonts local. Dashboard markup is rendered on the server. Use native dialogs with focus return and a labeled submit action.
+Read `apps/docs/src/content/docs/docs/dashboard.md`. Start at the route and identify rendering, data and interaction owners.
 
-Run pnpm check and pnpm build, then pnpm test:e2e. For visual review set SHOTS to an absolute, private output directory before running Playwright. Inspect desktop and mobile images in both themes and test a long title. Include keyboard entry, focus after Escape, empty and failed forms, narrow reflow and a persisted change after reload. Keep screenshots synthetic. Axe checks cover only part of accessibility.
+1. Keep layout and initial data on the server. Add a client boundary at the smallest interactive region. Reuse `packages/ui/src` tokens and primitives through package exports.
+2. Implement empty, error, pending and revoked-session states. Keep typed drafts after a failed submit. Check focus returns to the trigger after dialog dismissal.
+3. Run `pnpm check`, `pnpm build` and `pnpm test:e2e`. Exercise keyboard navigation, 320px reflow, touch, theme switching and both desktop and mobile layouts. Review the rendered result as well as automated checks.
+4. For a dashboard change, check stale form behavior and a second account. For marketing, verify the site also builds without provider credentials.

@@ -1,0 +1,118 @@
+@import "@workspace/ui/styles.css";
+@source "../app";
+@source "../features";
+
+@layer components {
+  .panel {
+    @apply rounded-2xl border bg-card shadow-[0_3px_15px_#25275004];
+  }
+  .title {
+    @apply font-display text-3xl font-semibold tracking-[-0.045em] sm:text-4xl;
+  }
+  .section-title {
+    @apply font-display text-xl font-semibold tracking-tight;
+  }
+  .progress-title {
+    @apply mt-4 font-display text-2xl font-semibold tracking-tight min-[370px]:text-3xl sm:text-4xl lg:text-5xl;
+  }
+  .link {
+    @apply font-medium text-accent-foreground underline-offset-4 hover:underline;
+  }
+  .stellar {
+    --planet: clamp(44px, 8vw, 78px);
+    --horizon: 122%;
+    --shade: linear-gradient(90deg, #171331 25%, #171331cc 37%, transparent 67%);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: #171331;
+    color: white;
+  }
+
+  .stellar::before,
+  .stellar::after {
+    content: "";
+    pointer-events: none;
+    z-index: -1;
+    position: absolute;
+  }
+
+  .stellar::before {
+    inset: 0;
+    background:
+      var(--shade),
+      radial-gradient(
+        ellipse 66% 52% at 87% var(--horizon),
+        #15102c 72%,
+        #473b7d 87%,
+        #be81ce 96%,
+        #ffe6cb 99%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 48% 42% at 84% 38%,
+        transparent 78%,
+        #fff8f84d 78.4%,
+        transparent 79%
+      ),
+      radial-gradient(
+        ellipse 58% 64% at 74% 28%,
+        transparent 82%,
+        #fff8f836 82.4%,
+        transparent 83%
+      ),
+      radial-gradient(white 0.6px, transparent 1.4px) 57% 63%/129px 83px,
+      radial-gradient(#ffffff91 0.7px, transparent 1.1px) 31% 70%/79px 71px,
+      radial-gradient(#ffffff6b 0.6px, transparent 1px) 53% 24%/53px 41px,
+      radial-gradient(
+        ellipse 55% 78% at 88% 73%,
+        #ef956e,
+        #975cb3 35%,
+        #483690 61%,
+        #251d50 87%,
+        #171331
+      );
+  }
+
+  .stellar::after {
+    top: 16%;
+    right: 12%;
+    width: var(--planet);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle at 27% 13%,
+      #1a133f 8%,
+      #373077 44%,
+      #8d5fa8 73%,
+      #f7a789 90%,
+      #ffdfb6
+    );
+    box-shadow:
+      inset -1px -2px 3px #ffd5bf8f,
+      inset 3px 4px 8px #171331cc,
+      0 10px 24px #190e4766;
+  }
+
+  .stellar-tall {
+    --planet: 112px;
+    --horizon: 100%;
+    --shade: linear-gradient(0deg, #171331 17%, #171331ee 26%, transparent 55%);
+    background: linear-gradient(#29235a, #171331);
+  }
+  .stellar-tall::after {
+    top: 18%;
+    right: 28%;
+  }
+
+  @media (max-width: 1023px) {
+    .stellar {
+      --shade: linear-gradient(90deg, #171331 18%, #171331e6 52%, #171331a6 68%, transparent 96%);
+      --horizon: 136%;
+    }
+    .stellar::after {
+      right: 6%;
+      top: 10%;
+    }
+  }
+}

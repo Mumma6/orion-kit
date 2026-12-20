@@ -1,4 +1,7 @@
 {
-  "extends": "@workspace/typescript-config/base.json",
-  "include": ["scripts", "tests", "e2e", "playwright.config.ts", "apps/*/src", "packages/*/src"]
+  "extends": "./packages/typescript-config/base.json",
+  "include": ["scripts/**/*.ts", "tests/**/*.ts", "e2e/**/*.ts", "*.ts"],
+  "compilerOptions": {
+    "types": ["node", "react", "react-dom"]
+  }
 }

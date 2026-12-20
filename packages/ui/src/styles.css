@@ -1,0 +1,86 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/inter/wght.css";
+@import "@fontsource-variable/space-grotesk/wght.css";
+
+@source "./";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #f7f8fb;
+  --foreground: #18192e;
+  --card: #ffffff;
+  --muted: #eff0f6;
+  --muted-foreground: #585e73;
+  --border: #dedfe9;
+  --input: #c9cbd9;
+  --primary: #5836cf;
+  --primary-foreground: #ffffff;
+  --accent: #ece9ff;
+  --accent-foreground: #5734be;
+  --destructive: #b31b3e;
+  --danger: #ac173f;
+  --ring: #6540df;
+}
+
+.dark {
+  --background: #0e101b;
+  --foreground: #f7f7ff;
+  --card: #191b2a;
+  --muted: #232638;
+  --muted-foreground: #b7bbcf;
+  --border: #33364c;
+  --input: #4a4e66;
+  --primary: #6747e1;
+  --accent: #312858;
+  --accent-foreground: #c2b5ff;
+  --danger: #ff9cb2;
+  --ring: #bcaaff;
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-display: "Space Grotesk Variable", "Inter Variable", sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-danger: var(--danger);
+  --color-ring: var(--ring);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+  button:not(:disabled),
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+  }
+  ::selection {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+}
+
+@layer components {
+  .field {
+    @apply block min-h-11 w-full min-w-0 rounded-xl border border-input bg-card px-3 py-2 text-base font-normal text-foreground placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger sm:text-sm;
+  }
+}
