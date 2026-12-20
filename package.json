@@ -22,7 +22,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
-    "test:e2e": "playwright test",
+    "test:e2e": "tsx scripts/check-browser-build.ts && playwright test",
     "analyze": "knip && depcruise apps packages --config .dependency-cruiser.cjs",
     "check": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm analyze",
     "prepare": "husky",

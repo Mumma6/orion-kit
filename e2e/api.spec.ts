@@ -131,3 +131,13 @@ test("bookmarks from the original documentation reach current guides", async ({ 
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
   }
 });
+
+test("documentation search links to an indexed guide", async ({ page }) => {
+  await page.goto("http://127.0.0.1:3004/docs/");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.locator("input").fill("entitlement");
+  await expect(dialog.getByRole("link").first()).toBeVisible();
+  await dialog.getByRole("link").first().click();
+  await expect(page).toHaveURL(/\/docs\/[^/]+\//);
+});

@@ -1,35 +1,12 @@
-import { readFileSync } from "node:fs";
-import { z } from "zod";
 import { defineConfig } from "@playwright/test";
 import { randomBytes } from "node:crypto";
-import { loadLocal } from "@workspace/config/local";
+import { origins } from "./e2e/environment";
 import { localUrl } from "@workspace/database";
-loadLocal(".");
-const testDatabase = localUrl(process.env.TEST_DATABASE_URL, "test");
-const origins = {
-  WEB_URL: "http://127.0.0.1:3000",
-  APP_URL: "http://127.0.0.1:3001",
-  API_URL: "http://127.0.0.1:3002",
-  DOCS_URL: "http://127.0.0.1:3004",
-};
-// Rewrites live in build artifacts. Runtime values cannot redirect a staged build back to localhost.
-const destinations = z.array(z.object({ source: z.string(), destination: z.string() }));
-function checkBuild(name: "app" | "web", expected: Record<string, string>) {
-  const path = `apps/${name}/.next/routes-manifest.json`;
-  const manifest = z
-    .object({ rewrites: z.object({ afterFiles: destinations }), redirects: destinations })
-    .parse(JSON.parse(readFileSync(path, "utf8")));
-  const routes = [...manifest.rewrites.afterFiles, ...manifest.redirects];
-  for (const [source, target] of Object.entries(expected)) {
-    if (routes.find((route) => route.source === source)?.destination !== target)
-      throw Error(`Rebuild ${name} with local origins before testing. Run pnpm build.`);
-  }
-}
-checkBuild("app", { "/api/:path*": origins.API_URL + "/api/:path*" });
-checkBuild("web", {
-  "/docs/:path*": origins.DOCS_URL + "/docs/:path*",
-  "/login": origins.APP_URL + "/login",
-});
+import { loadLocal } from "@workspace/config/local";
+loadLocal(".", ["TEST_DATABASE_URL"]);
+const testDatabase = process.env.TEST_DATABASE_URL
+  ? localUrl(process.env.TEST_DATABASE_URL, "test")
+  : "";
 export default defineConfig({
   testDir: "e2e",
   forbidOnly: true,
