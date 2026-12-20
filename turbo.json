@@ -28,6 +28,7 @@
         "POSTHOG_KEY",
         "POSTHOG_HOST",
         "VERCEL_ENV",
+        "VERCEL_PROJECT_PRODUCTION_URL",
         "VERCEL_URL"
       ]
     },
@@ -46,6 +47,7 @@
         "POSTHOG_KEY",
         "POSTHOG_HOST",
         "VERCEL_ENV",
+        "VERCEL_PROJECT_PRODUCTION_URL",
         "VERCEL_URL"
       ]
     },

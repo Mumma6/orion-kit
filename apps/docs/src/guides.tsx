@@ -11,7 +11,7 @@ export const chapters = [
   ["operations", "Operations", "operations"],
   ["migration", "Migration", "migration"],
 ] as const;
-export function guides(app: FastifyInstance, preview = false) {
+export function guides(app: FastifyInstance, { preview = false, hasWorkspace = false } = {}) {
   for (const [slug, label, file] of chapters) {
     const path = slug ? `/docs/${slug}` : "/docs";
     const html = marked.parse(
@@ -23,7 +23,7 @@ export function guides(app: FastifyInstance, preview = false) {
         documentPage(
           label,
           <>
-            <Top preview={preview} />
+            <Top hasWorkspace={hasWorkspace} />
             <main id="main" className="wrap docs">
               <nav id="quickstart">
                 {chapters.map(([key, title]) => (

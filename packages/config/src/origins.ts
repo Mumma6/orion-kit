@@ -24,8 +24,9 @@ export function serviceOrigin(env: NodeJS.ProcessEnv, service: Service, local: b
   return read(
     env,
     key,
-    z.url().refine((value) => {
-      const u = new URL(value);
+    z.string().refine((value) => {
+      const u = URL.parse(value);
+      if (!u) return false;
       return (
         value === u.origin &&
         (local
@@ -108,4 +109,41 @@ export function endpoint(service: Service, env: NodeJS.ProcessEnv) {
     ),
   };
 }
+
+// Only public, database-free services can start without an explicit production configuration.
+export function publicRoutes(service: "web" | "docs", env: NodeJS.ProcessEnv) {
+  const hosted = env.VERCEL_ENV === "production";
+  let runtime = env;
+  if (hosted) {
+    const key = service === "web" ? "WEB_URL" : "DOCS_URL";
+    const hostKey =
+      env.VERCEL_PROJECT_PRODUCTION_URL === undefined
+        ? "VERCEL_URL"
+        : "VERCEL_PROJECT_PRODUCTION_URL";
+    runtime = {
+      ...env,
+      APP_ENV: env.APP_ENV ?? "production",
+      [key]: env[key] ?? `https://${read(env, hostKey, z.string().regex(/^[a-z0-9.-]+$/i))}`,
+    };
+  }
+  const settings = endpoint(service, runtime);
+  function destination(target: "app" | "docs") {
+    if (
+      settings.preview ||
+      (hosted && env[target === "app" ? "APP_URL" : "DOCS_URL"] === undefined)
+    )
+      return null;
+    return serviceOrigin(env, target, settings.local);
+  }
+  const workspace = destination("app");
+  const guides = service === "web" ? destination("docs") : null;
+  if (
+    workspace === settings.origin ||
+    guides === settings.origin ||
+    (guides && guides === workspace)
+  )
+    throw Error("Set separate WEB_URL, APP_URL and DOCS_URL.");
+  return { settings, workspace, guides };
+}
+
 export type HttpConfig = ReturnType<typeof endpoint>;

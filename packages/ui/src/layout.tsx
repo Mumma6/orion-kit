@@ -45,7 +45,7 @@ export function Theme() {
     </button>
   );
 }
-export function Top({ preview = false }: { preview?: boolean }) {
+export function Top({ hasWorkspace }: { hasWorkspace: boolean }) {
   return (
     <header className="top wrap">
       <Logo />
@@ -55,9 +55,7 @@ export function Top({ preview = false }: { preview?: boolean }) {
           GitHub <ArrowUpRight size={15} />
         </a>
         <Theme />
-        {preview ? (
-          <a href="/#quickstart">Quick start</a>
-        ) : (
+        {hasWorkspace && (
           <>
             <a href="/login">Sign in</a>
             <a className="btn primary source" href="/signup">

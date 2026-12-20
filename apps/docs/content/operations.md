@@ -20,7 +20,7 @@ Open `/mail` only on your private local machine. Anyone with local access can us
 
 ## Service configuration
 
-Set APP_ENV and exact HTTPS origins for hosted services. Use separate hosts. PORT overrides the listening port for a single process. Leave it unset when running the full local stack. Each project uses its own runtime variables.
+For a connected installation set APP_ENV and exact HTTPS origins for hosted services. Use separate hosts. PORT overrides the listening port for a single process. Leave it unset when running the full local stack. Each project uses its own runtime variables.
 
 | Service | Required hosted keys               | Optional              |
 | ------- | ---------------------------------- | --------------------- |
@@ -50,6 +50,14 @@ node index.mjs
 ```
 
 This pnpm command prepares local files only. Substitute web, api or docs and a distinct output directory for each. The app package contains compiled JavaScript and production dependencies. UI assets and guide content are included where needed. Supply runtime variables through the host. Run migrations and scheduled commands from the original workspace. The pinned pnpm version uses --legacy here to package linked workspaces without injecting copies into the development tree. Recheck packaging before upgrading pnpm.
+
+## Standalone public sites on Vercel
+
+Web and docs can start independently on Vercel with [system variables](https://vercel.com/docs/environment-variables/system-environment-variables) enabled. In VERCEL_ENV=production these two services default to APP_ENV=production and use the project's HTTPS domain from VERCEL_PROJECT_PRODUCTION_URL or VERCEL_URL. An explicit WEB_URL or DOCS_URL for the service takes priority. Invalid values still stop startup.
+
+Set DOCS_URL on web to send guide links to the docs host. Without it, web links to the repository setup instructions. Set APP_URL on both public projects when the workspace is ready. Until then, the pages show local setup instructions and omit sign-in links. The workspace and API still require explicit configuration.
+
+Check the live web root, /health, /style.css and both fonts after deployment. Open /docs and check the destination. A completed build only confirms packaging. A function can still fail when handling the first request.
 
 ## Previews
 
