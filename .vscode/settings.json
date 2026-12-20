@@ -1,6 +1,5 @@
 {
-  "tailwindCSS.experimental.configFile": "packages/ui/src/styles/globals.css",
-  "cSpell.words": [
-    "turbopack"
-  ]
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "editor.formatOnSave": true,
+  "[typescript][typescriptreact][javascript][css]": { "editor.defaultFormatter": "biomejs.biome" }
 }

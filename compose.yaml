@@ -1,0 +1,26 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: orion
+      POSTGRES_DB: orion_local
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run pnpm setup:local}
+    volumes:
+      - data:/var/lib/postgresql/data
+      - ./scripts/init.sql:/docker-entrypoint-initdb.d/test.sql:ro
+    ports:
+      - "127.0.0.1:54329:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U orion -d orion_local"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  studio:
+    image: adminer:5
+    profiles: [studio]
+    ports:
+      - "127.0.0.1:3003:8080"
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+volumes:
+  data:
