@@ -7,3 +7,7 @@ strictPeerDependencies: true
 # Starlight 0.43.3 uses Satteri 0.4. MDX 8.2 requires 0.5.
 overrides:
   "@astrojs/starlight@0.43.3>@astrojs/mdx": 8.1.6
+  # Remove these when the upstream releases include the patched tools.
+  "@esbuild-kit/core-utils@3.3.2>esbuild": 0.28.2
+  "svgo@4.1.0>css-what": 8.1.0
+  "css-select@6.0.0>css-what": 8.1.0
