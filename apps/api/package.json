@@ -6,9 +6,9 @@
   "scripts": {
     "build": "esbuild \"src/**/*.ts*\" --outbase=src --outdir=dist --format=esm --platform=node --target=node24 --jsx=automatic",
     "typecheck": "tsc --noEmit",
-    "lint": "biome lint src",
-    "dev": "tsx watch --tsconfig ../../tsconfig.json --conditions=orion-source src/index.ts",
-    "start": "node dist/index.js"
+    "lint": "biome lint src index.mjs",
+    "dev": "tsx watch --tsconfig ../../tsconfig.json --conditions=orion-source index.mjs",
+    "start": "node index.mjs"
   },
   "dependencies": {
     "@workspace/config": "workspace:*",
@@ -31,6 +31,19 @@
     "node": "^24.15.0 || ^26.0.0"
   },
   "files": [
-    "dist"
-  ]
+    "dist",
+    "index.mjs"
+  ],
+  "imports": {
+    "#service": {
+      "types": "./src/service.ts",
+      "orion-source": "./src/service.ts",
+      "default": "./dist/service.js"
+    },
+    "#preview": {
+      "types": "./src/preview.ts",
+      "orion-source": "./src/preview.ts",
+      "default": "./dist/preview.js"
+    }
+  }
 }

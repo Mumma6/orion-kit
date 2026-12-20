@@ -1,6 +1,6 @@
 import Fastify from "fastify";
 import { publicEnv } from "@workspace/config/origins";
-import { docs } from "./service.js";
+import { docs } from "#service";
 import { httpOptions, listenOptions, shutdown } from "@workspace/http";
 
 const app = Fastify(httpOptions);

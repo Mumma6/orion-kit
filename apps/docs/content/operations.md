@@ -46,14 +46,14 @@ After a clean build, run the following from the root with a new output directory
 ```sh
 pnpm --filter app deploy --prod --legacy ../orion-app
 cd ../orion-app
-node dist/index.js
+node index.mjs
 ```
 
 This pnpm command prepares local files only. Substitute web, api or docs and a distinct output directory for each. The app package contains compiled JavaScript and production dependencies. UI assets and guide content are included where needed. Supply runtime variables through the host. Run migrations and scheduled commands from the original workspace. The pinned pnpm version uses --legacy here to package linked workspaces without injecting copies into the development tree. Recheck packaging before upgrading pnpm.
 
 ## Previews
 
-Use separate Vercel project roots apps/web, apps/app, apps/api and apps/docs with access to the rest of the monorepo. The [Fastify runtime](https://vercel.com/docs/frameworks/backend/fastify) uses src/index.ts in each. Leave framework build and output overrides unset. The install step builds just the selected app and its dependency graph. Configure the system environment variables to identify preview deployments.
+Use separate Vercel project roots apps/web, apps/app, apps/api and apps/docs with access to the rest of the monorepo. The [Fastify runtime](https://vercel.com/docs/frameworks/backend/fastify) uses index.mjs in each. Leave framework build and output overrides unset. The install step builds just the selected app and its dependency graph. The same checked JavaScript entry loads compiled services in production and TypeScript sources in development via package imports. Configure the system environment variables to identify preview deployments.
 
 Vercel pull requests automatically use read-only mode. Web and docs render public content. App explains local setup. API reports disabled billing. Neither private service initializes PostgreSQL or accepts writes. Their /health endpoints intentionally return 503 and /live returns 200. No production credentials belong in preview settings.
 

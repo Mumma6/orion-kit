@@ -144,7 +144,7 @@ test("every deployment root has a discoverable Fastify entry and its own filtere
     const target = JSON.parse(readFileSync(join(root, "vercel.json"), "utf8"));
     assert.equal(target.framework, "fastify");
     assert.ok(target.installCommand.endsWith(`--filter=${name}`));
-    const entry = readFileSync(join(root, "src/index.ts"), "utf8");
+    const entry = readFileSync(join(root, "index.mjs"), "utf8");
     assert.match(entry, /import Fastify from "fastify"/);
     assert.match(entry, /await app\.listen\(/);
   }

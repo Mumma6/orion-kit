@@ -41,7 +41,7 @@ export default defineConfig({
     };
     const origin = urls[name];
     return {
-      command: `node apps/${name}/dist/index.js`,
+      command: `node apps/${name}/index.mjs`,
       url: `${origin}/health`,
       reuseExistingServer: false,
       env: {

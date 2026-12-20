@@ -3,8 +3,8 @@ import { endpoint, readOnly } from "@workspace/config/origins";
 import { loadLocal, config } from "@workspace/config/server";
 import { database } from "@workspace/database";
 import { httpOptions, listenOptions, shutdown } from "@workspace/http";
-import { server } from "./service.js";
-import { preview } from "./preview.js";
+import { server } from "#service";
+import { preview } from "#preview";
 
 const app = Fastify(httpOptions);
 function configure() {
