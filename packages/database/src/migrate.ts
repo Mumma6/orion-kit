@@ -1,54 +1,70 @@
-import { createHash } from "node:crypto";
-import { readFileSync, readdirSync } from "node:fs";
-import type { Pool } from "pg";
-import { database, transaction } from "./client.js";
+import { resolve } from "node:path";
+import { sql } from "drizzle-orm";
+import { readMigrationFiles } from "drizzle-orm/migrator";
+import { bigint, pgTable, text } from "drizzle-orm/pg-core";
+import { drizzle } from "drizzle-orm/postgres-js";
+import { migrate } from "drizzle-orm/postgres-js/migrator";
+import postgres from "postgres";
 
-export const migrations = new URL("../migrations/", import.meta.url);
-export async function migrate(pool: Pool) {
-  await transaction(pool, async (db) => {
-    await db.query("SELECT pg_advisory_xact_lock(7525312)");
-    await db.query(
-      "CREATE TABLE IF NOT EXISTS orion_versions (file text PRIMARY KEY, checksum text NOT NULL)",
-    );
-    const done = await db.query<{ file: string; checksum: string }>(
-      "SELECT file,checksum FROM orion_versions ORDER BY file",
-    );
-    const files = readdirSync(migrations)
-      .filter((f) => /^\d{3}_.*\.sql$/.test(f))
-      .sort();
-    if (!files.length || done.rows.length > files.length) throw Error("Missing migration files");
-    for (const [i, file] of files.entries()) {
-      const sql = readFileSync(new URL(file, migrations), "utf8");
-      const checksum = createHash("sha256").update(sql).digest("hex");
-      const applied = done.rows[i];
-      if (applied) {
-        if (applied.file !== file || applied.checksum !== checksum)
-          throw Error(`Changed migration ${file}`);
-        continue;
-      }
-      const baseline =
-        i === 0 && (await db.query("SELECT to_regclass('users') AS existing")).rows[0].existing;
-      if (baseline) {
-        // Validate the legacy shape even for installations created with drizzle-kit push.
-        await db.query(
-          "SELECT id,name,email,email_verified,image,password,welcome_mail_sent,created_at,updated_at FROM users LIMIT 0",
-        );
-        await db.query(
-          "SELECT id,user_id,title,status,description,due_date,completed_at,created_at,updated_at FROM tasks LIMIT 0",
-        );
-        await db.query(
-          "SELECT id,user_id,theme,language,timezone,default_task_status,email_notifications,task_reminders,weekly_digest,push_notifications,updated_at FROM user_preferences LIMIT 0",
-        );
-      } else await db.query(sql);
-      await db.query("INSERT INTO orion_versions VALUES ($1,$2)", [file, checksum]);
-    }
+import { upgradeLegacy } from "./legacy";
+import { isLoopback, localUrl, hostedMigrationUrl } from "./urls";
+
+const journal = pgTable("orion_drizzle_migrations", {
+  hash: text().notNull(),
+  time: bigint("created_at", { mode: "number" }).notNull(),
+});
+const migrationsFolder = resolve(import.meta.dirname, "../drizzle");
+
+export async function migrateUrl(url: string, schema = "public") {
+  const parsed = new URL(url);
+  const local = isLoopback(url);
+  if (local) localUrl(url, parsed.pathname === "/orion_test" ? "test" : "local");
+  else hostedMigrationUrl(url);
+  if (
+    schema !== "public" &&
+    (!local || parsed.pathname !== "/orion_test" || !/^fixture_[a-f0-9]+$/.test(schema))
+  )
+    throw Error("Only isolated test schemas are allowed.");
+
+  // A direct session serializes migrations across concurrent release jobs.
+  const client = postgres(url, {
+    max: 1,
+    ssl: local ? false : "verify-full",
+    connect_timeout: 10,
+    connection: { search_path: schema, timezone: "UTC" },
+    onnotice: () => {},
   });
-}
-export async function migrateUrl(url: string) {
-  const pool = database(url);
   try {
-    await migrate(pool);
+    const db = drizzle(client);
+    await db.execute(sql`SELECT pg_advisory_lock(7525312)`);
+    const [existing] = await db.execute<{
+      users: string | null;
+      legacy: string | null;
+      journal: string | null;
+    }>(sql`
+      SELECT to_regclass('users') AS users, to_regclass('orion_versions') AS legacy,
+        to_regclass('orion_drizzle_migrations') AS journal`);
+    let initialized = false;
+    if (existing?.journal) {
+      const migrations = readMigrationFiles({ migrationsFolder });
+      const applied = await db.select().from(journal).orderBy(journal.time);
+      initialized = applied.length > 0;
+      for (const [index, entry] of applied.entries()) {
+        const migration = migrations[index];
+        if (migration?.hash !== entry.hash || migration.folderMillis !== entry.time) {
+          throw Error("Drizzle migration history differs from the checked-in files.");
+        }
+      }
+    }
+    if ((existing?.legacy || initialized) && !existing?.users)
+      throw Error("Missing users table in an initialized database.");
+    if (existing?.legacy || (existing?.users && !initialized)) await upgradeLegacy(db);
+    await migrate(db, {
+      migrationsFolder,
+      migrationsSchema: schema,
+      migrationsTable: "orion_drizzle_migrations",
+    });
   } finally {
-    await pool.end();
+    await client.end();
   }
 }

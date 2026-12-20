@@ -1,0 +1,12 @@
+pnpm-lock.yaml
+**/drizzle/meta/
+**/.astro/
+**/.next/
+**/.trigger/
+**/dist/
+**/next-env.d.ts
+**/coverage/
+**/test-results/
+**/playwright-report/
+**/node_modules/
+.husky/_/

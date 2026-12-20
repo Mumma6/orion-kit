@@ -1,86 +1,131 @@
-import { existsSync } from "node:fs";
 import { z } from "zod";
-import { fileURLToPath } from "node:url";
-import { endpoint, read, localFile, loopback } from "./origins.js";
-export function loadLocal() {
-  if (!process.env.APP_ENV && !process.env.VERCEL_ENV && existsSync(localFile))
-    process.loadEnvFile(fileURLToPath(localFile));
-}
-export function localDatabase(url: string | undefined, test = false) {
-  const name = test ? "orion_test" : "orion_local";
-  const message = `Set ${test ? "TEST_DATABASE_URL" : "DATABASE_URL"} to a loopback PostgreSQL URL for ${name} without query parameters.`;
-  if (!url || !URL.canParse(url)) throw Error(message);
-  const u = new URL(url);
-  if (
-    !["postgresql:", "postgres:"].includes(u.protocol) ||
-    !loopback(u.hostname) ||
-    u.search ||
-    u.hash ||
-    u.pathname !== `/${name}` ||
-    !u.username
-  )
-    throw Error(message);
-  return url;
-}
+import { origin } from "./public";
 
-function backend(service: "app" | "api", env: NodeJS.ProcessEnv) {
-  const base = endpoint(service, env);
-  if (base.preview) throw Error("Read-only previews cannot initialize a database.");
-  const { mode, local } = base;
-  const need = <T>(key: string, schema: z.ZodType<T>) => read(env, key, schema);
-  const db = need("DATABASE_URL", z.url().regex(/^postgres(ql)?:\/\//));
-  if (local) localDatabase(db, mode === "test");
-  else if (loopback(new URL(db).hostname)) throw Error("Use an isolated hosted DATABASE_URL.");
+function required(
+  env: NodeJS.ProcessEnv,
+  key: string,
+  schema: z.ZodType<string> = z.string().min(1),
+) {
+  const result = schema.safeParse(env[key]);
+  if (!result.success) throw Error(`Check ${key} in the server environment.`);
+  return result.data;
+}
+function resendCredentials(env: NodeJS.ProcessEnv) {
+  return {
+    key: required(env, "RESEND_API_KEY", z.string().startsWith("re_").min(10)),
+    from: required(env, "MAIL_FROM", z.email()),
+  };
+}
+function mail(env: NodeJS.ProcessEnv, local: boolean) {
+  const mode = env.MAIL_MODE ?? (local ? "capture" : "disabled");
+  if (mode === "capture" && local) return { mode } as const;
+  if (mode === "disabled") return { mode } as const;
+  if (mode !== "resend") throw Error("Check MAIL_MODE. Capture is local only.");
+  const background = Boolean(env.TRIGGER_SECRET_KEY || env.TRIGGER_PROJECT_ID);
+  if (background) {
+    required(env, "TRIGGER_SECRET_KEY");
+    required(env, "TRIGGER_PROJECT_ID");
+  }
+  return {
+    mode,
+    ...resendCredentials(env),
+    background,
+  } as const;
+}
+function stripe(env: NodeJS.ProcessEnv, production: boolean) {
+  if (env.STRIPE_ENABLED === undefined || env.STRIPE_ENABLED === "false") return;
+  if (env.STRIPE_ENABLED !== "true") throw Error("Check STRIPE_ENABLED.");
+  const price = z.string().regex(/^price_\w+$/);
+  const options = {
+    key: required(
+      env,
+      "STRIPE_SECRET_KEY",
+      z
+        .string()
+        .startsWith(production ? "sk_live_" : "sk_test_")
+        .min(12),
+    ),
+    webhook: required(env, "STRIPE_WEBHOOK_SECRET", z.string().startsWith("whsec_").min(12)),
+    pro: required(env, "STRIPE_PRICE_PRO", price),
+    enterprise: required(env, "STRIPE_PRICE_ENTERPRISE", price),
+  };
+  if (options.pro === options.enterprise) throw Error("Configure distinct Stripe prices.");
+  return options;
+}
+function runtime(env: NodeJS.ProcessEnv) {
+  if (env.VERCEL_ENV === "preview") throw Error("PR previews have no database.");
+  const mode = z.enum(["local", "test", "staging", "production"]).parse(env.APP_ENV);
+  if (env.VERCEL_ENV === "production" && mode !== "production")
+    throw Error("Require APP_ENV=production on production hosts.");
+  const local = mode === "local" || mode === "test";
+  const database = required(env, "DATABASE_URL", z.url().regex(/^postgres(ql)?:\/\//));
+  const url = new URL(database);
+  const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  if (
+    local !== loopback ||
+    (local && (url.pathname !== "/orion_" + mode || url.search || url.hash || !url.username))
+  )
+    throw Error("Check the database target for APP_ENV.");
   if (
     !local &&
-    [...new URL(db).searchParams.keys()].some((k) => !["sslmode", "application_name"].includes(k))
+    (!url.hostname ||
+      !url.username ||
+      url.pathname.length < 2 ||
+      url.hash ||
+      url.searchParams.getAll("sslmode").length !== 1 ||
+      [...url.searchParams].some(
+        ([key, value]) =>
+          !(key === "sslmode" && ["require", "verify-full"].includes(value)) &&
+          !(key === "channel_binding" && value === "require") &&
+          key !== "application_name",
+      ))
   )
-    throw Error("Check DATABASE_URL connection options.");
-  if (
-    !local &&
-    new URL(db).searchParams.has("sslmode") &&
-    new URL(db).searchParams.get("sslmode") !== "verify-full"
-  )
-    throw Error("Use sslmode=verify-full for hosted PostgreSQL.");
-  const stripe =
-    need("STRIPE_ENABLED", z.enum(["true", "false"]).default("false")) === "true"
-      ? {
-          key: need(
-            "STRIPE_SECRET_KEY",
-            z
-              .string()
-              .startsWith(mode === "production" ? "sk_live_" : "sk_test_")
-              .min(12),
-          ),
-          webhook: need("STRIPE_WEBHOOK_SECRET", z.string().startsWith("whsec_").min(12)),
-          pro: need("STRIPE_PRICE_PRO", z.string().regex(/^price_\w+$/)),
-          enterprise: need("STRIPE_PRICE_ENTERPRISE", z.string().regex(/^price_\w+$/)),
-        }
-      : undefined;
-  if (stripe && stripe.pro === stripe.enterprise)
-    throw Error("Use distinct STRIPE_PRICE_PRO and STRIPE_PRICE_ENTERPRISE.");
+    throw Error("Check Neon TLS options.");
+  return { database, local, mode };
+}
+export function workerConfig(env: NodeJS.ProcessEnv = process.env) {
+  const { database } = runtime(env);
+  if (env.MAIL_MODE !== "resend") throw Error("Configure Resend for the worker.");
+  return { database, mail: resendCredentials(env) };
+}
+export function serverConfig(env: NodeJS.ProcessEnv = process.env) {
+  const { database, local, mode } = runtime(env);
+  const app = origin(env.APP_URL ?? (local ? "http://127.0.0.1:3001" : ""), local);
+  return {
+    database,
+    origin: app,
+    local,
+    secret: required(env, "AUTH_SECRET", z.string().min(32)),
+    mail: mail(env, local),
+    stripe: stripe(env, mode === "production"),
+  };
+}
+export type ServerConfig = ReturnType<typeof serverConfig>;
 
-  return { ...base, db, stripe };
+type Sink = "axiom" | "posthog";
+export function telemetry(env: NodeJS.ProcessEnv = process.env, report?: (sink: Sink) => void) {
+  if (env.VERCEL_ENV === "preview") return {};
+  function read<T>(sink: Sink, enabled: boolean, parse: () => T) {
+    if (!enabled) return;
+    try {
+      return parse();
+    } catch (error) {
+      if (!report) throw error;
+      report(sink);
+    }
+  }
+  return {
+    axiom: read("axiom", Boolean(env.AXIOM_TOKEN || env.AXIOM_DATASET), () => ({
+      token: required(env, "AXIOM_TOKEN", z.string().min(8)),
+      dataset: required(env, "AXIOM_DATASET", z.string().regex(/^[\w-]+$/)),
+    })),
+    posthog: read("posthog", Boolean(env.POSTHOG_KEY || env.POSTHOG_HOST), () => ({
+      key: required(env, "POSTHOG_KEY", z.string().min(8)),
+      host: required(
+        env,
+        "POSTHOG_HOST",
+        z.enum(["https://us.i.posthog.com", "https://eu.i.posthog.com"]),
+      ),
+    })),
+  };
 }
-export const apiConfig = (env: NodeJS.ProcessEnv) => backend("api", env);
-export type ApiConfig = ReturnType<typeof apiConfig>;
-export function config(env: NodeJS.ProcessEnv) {
-  const base = backend("app", env);
-  const { local } = base;
-  const need = <T>(key: string, schema: z.ZodType<T>) => read(env, key, schema);
-  const secret = need("AUTH_SECRET", z.string().min(32));
-  const mail = need(
-    "MAIL_MODE",
-    z.enum(["capture", "resend", "disabled"]).default(local ? "capture" : "disabled"),
-  );
-  if (mail === "capture" && !local) throw Error("MAIL_MODE=capture requires local or test.");
-  const resend =
-    mail === "resend"
-      ? {
-          key: need("RESEND_API_KEY", z.string().startsWith("re_").min(10)),
-          from: need("MAIL_FROM", z.email()),
-        }
-      : undefined;
-  return { ...base, secret, mail, resend };
-}
-export type Config = ReturnType<typeof config>;

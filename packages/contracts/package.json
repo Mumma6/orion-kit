@@ -1,0 +1,24 @@
+{
+  "name": "@workspace/contracts",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "exports": {
+    "./tasks": "./src/tasks.ts",
+    "./account": "./src/account.ts",
+    "./billing": "./src/billing.ts",
+    "./errors": "./src/errors.ts"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@workspace/typescript-config": "workspace:*",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

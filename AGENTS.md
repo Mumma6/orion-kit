@@ -1,23 +1,17 @@
-# Orion Kit
+# Working on Orion
 
-Read the nearest AGENTS.md first. Start with `git status -sb`. Preserve unrelated edits. Use English for code and documentation.
+Start with the [ownership map](apps/docs/src/content/docs/docs/architecture.md) and the closest directory instructions. Read the actual feature and its tests before editing. Keep unrelated work and historical migrations intact.
 
-## Run locally
+## Boundaries
 
-Use Node 24 LTS and the pnpm version pinned in package.json. Run `pnpm install --frozen-lockfile`, `pnpm setup:local` and `pnpm run doctor`. Run `pnpm dev` on http://127.0.0.1:3000. Use only synthetic accounts and loopback databases for checks. Keep .env, cookies, mail links, screenshots with private data and service keys out of commits and logs.
+- Four independent applications live in `apps`. Each owns its framework entry points and feature composition. Shared code lives in named `packages` with explicit exports. Never import another application.
+- Use Tasks as the reference. Trace `contracts → database → apps/api → client → apps/app`. Expose a narrow public response. Keep SDKs, secrets, database handles and credentials off the browser.
+- Derive the actor from the verified session on every private request. Keep origin, owner and stale-account checks. Put decisions in typed functions, provider calls in their packages and transport in Route Handlers.
+- Use strict inferred types and Zod at boundaries. Fix invalid inputs and unsafe narrowing at the source. Keep package ownership, tests and Starlight examples aligned.
 
-## Workspace rules
+## Work locally
 
-Keep executable services in apps/ and reusable code in packages/. Add no root src/ or app-to-app imports. Use workspace:* dependencies and explicit exports. Run `pnpm exec turbo run build --filter=app --dry=json` to inspect the dependency graph before changing a package. Studio is local only.
-
-## Change paths
-
-- For provider swaps use [.agents/skills/orion-adapter/SKILL.md](.agents/skills/orion-adapter/SKILL.md).
-
-- Start in `apps/app/src/product.ts` for private pages and `apps/web/src/service.tsx` for public transport. See [.agents/skills/orion-feature/SKILL.md](.agents/skills/orion-feature/SKILL.md) when adding or replacing product features.
-- For SQL or billing changes follow [.agents/skills/orion-data/SKILL.md](.agents/skills/orion-data/SKILL.md). Add immutable numbered migrations. Never run schema push.
-- For design and interaction work use [.agents/skills/orion-ui/SKILL.md](.agents/skills/orion-ui/SKILL.md). Maintain `apps/docs/content/` with the implementation.
-
-## Verify
-
-Run `pnpm check` for every change. Run `pnpm test:db` for data, integration or auth changes. Run `pnpm build` before `pnpm test:e2e` for user-facing changes. Run the entire sequence before release. Report what actually ran, skipped checks and simulated services. Keep deployment and hosted migrations separate from verification.
+1. Use the pinned Node and pnpm versions. Run `pnpm install --frozen-lockfile` and `pnpm setup:local`. Use only synthetic accounts and loopback `orion_test` for tests.
+2. Select a focused workflow in [.agents/skills](.agents/skills). Add a failing test that describes the behavior. Review failure, retry and account switching paths.
+3. Run `pnpm format` and `pnpm check`. Run `pnpm test:integration` for persisted behavior. For app changes run `pnpm build` and `pnpm test:e2e` after stopping local servers. See [testing](apps/docs/src/content/docs/docs/testing.md).
+4. Report changed behavior, evidence, remaining risks and unverified provider behavior. Use explicit authorization for publishing, deployments, remote data and live integrations. Never include secret values in reports or test artifacts.

@@ -4,31 +4,23 @@
   "version": "2.0.0",
   "type": "module",
   "scripts": {
-    "build": "esbuild \"src/**/*.ts*\" --outbase=src --outdir=dist --format=esm --platform=node --target=node24 --jsx=automatic",
-    "typecheck": "tsc --noEmit",
-    "lint": "biome lint src"
-  },
-  "dependencies": {
-    "@workspace/config": "workspace:*",
-    "@workspace/email": "workspace:*",
-    "pg": "8.23.1"
-  },
-  "devDependencies": {
-    "@biomejs/biome": "2.6.11",
-    "@types/node": "24.19.5",
-    "@types/pg": "8.23.1",
-    "@workspace/typescript-config": "workspace:*",
-    "esbuild": "0.28.2",
-    "typescript": "7.1.2"
+    "typecheck": "tsc --noEmit"
   },
   "exports": {
-    ".": {
-      "types": "./src/worker.ts",
-      "orion-source": "./src/worker.ts",
-      "default": "./dist/worker.js"
-    }
+    ".": "./src/index.ts"
   },
-  "files": [
-    "dist"
-  ]
+  "dependencies": {
+    "@trigger.dev/sdk": "4.9.10",
+    "@workspace/database": "workspace:*",
+    "@workspace/email": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "zod": "4.6.7",
+    "@workspace/config": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@workspace/typescript-config": "workspace:*",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
 }

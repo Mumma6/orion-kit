@@ -1,38 +1,33 @@
-import { Pool, type PoolClient } from "pg";
-export function database(connectionString: string) {
-  const pool = new Pool({
-    connectionString,
-    ssl: ["localhost", "127.0.0.1", "[::1]"].includes(new URL(connectionString).hostname)
-      ? false
-      : { rejectUnauthorized: true },
-    max: 10,
-    connectionTimeoutMillis: 5000,
-    statement_timeout: 15000,
-    options: "-c timezone=UTC",
-  });
-  pool.on("error", () => console.error(JSON.stringify({ event: "database.connection_error" })));
-  return pool;
-}
-export async function transaction<T>(pool: Pool, work: (client: PoolClient) => Promise<T>) {
-  const db = await pool.connect();
+import { Client } from "@neondatabase/serverless";
+import { drizzle as neon } from "drizzle-orm/neon-serverless";
+import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import { drizzle as local } from "drizzle-orm/postgres-js";
+import postgres from "postgres";
+
+import * as schema from "./schema";
+import { isLoopback } from "./urls";
+
+export type Database = PgDatabase<PgQueryResultHKT, typeof schema>;
+export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
+// One scoped connection per invocation. Both drivers support interactive transactions.
+export async function withDatabase<T>(url: string, run: (db: Database) => Promise<T>): Promise<T> {
+  if (isLoopback(url)) {
+    const client = postgres(url, { max: 1, connect_timeout: 5, connection: { timezone: "UTC" } });
+    try {
+      return await run(local(client, { schema }));
+    } finally {
+      await client.end();
+    }
+  }
+
+  const client = new Client({ connectionString: url, connectionTimeoutMillis: 5000 });
   try {
-    await db.query("BEGIN");
-    const result = await work(db);
-    await db.query("COMMIT");
-    return result;
-  } catch (error) {
-    await db.query("ROLLBACK");
-    throw error;
+    await client.connect();
+    return await run(neon(client, { schema }));
   } finally {
-    db.release();
+    await client.end();
   }
 }
-export { Problem } from "@workspace/types/errors";
 
-// Minimum compatible schema. Later additive migrations may already be present during rollout.
-export async function ready(pool: Pool) {
-  const result = await pool.query(
-    "SELECT 1 FROM orion_versions WHERE file='004_customer_ownership.sql'",
-  );
-  return result.rowCount === 1;
-}
+export { localUrl } from "./urls";

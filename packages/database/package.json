@@ -4,36 +4,34 @@
   "version": "2.0.0",
   "type": "module",
   "scripts": {
-    "build": "esbuild \"src/**/*.ts*\" --outbase=src --outdir=dist --format=esm --platform=node --target=node24 --jsx=automatic",
     "typecheck": "tsc --noEmit",
-    "lint": "biome lint src"
-  },
-  "dependencies": {
-    "@workspace/types": "workspace:*",
-    "pg": "8.23.1"
-  },
-  "devDependencies": {
-    "@biomejs/biome": "2.6.11",
-    "@types/node": "24.19.5",
-    "@types/pg": "8.23.1",
-    "@workspace/typescript-config": "workspace:*",
-    "esbuild": "0.28.2",
-    "typescript": "7.1.2"
+    "db:generate": "drizzle-kit generate",
+    "db:studio": "drizzle-kit studio --host 127.0.0.1 --port 3003",
+    "db:migrate": "tsx src/migrate-cli.ts",
+    "db:seed": "tsx src/seed.ts"
   },
   "exports": {
-    ".": {
-      "types": "./src/client.ts",
-      "orion-source": "./src/client.ts",
-      "default": "./dist/client.js"
-    },
-    "./migrate": {
-      "types": "./src/migrate.ts",
-      "orion-source": "./src/migrate.ts",
-      "default": "./dist/migrate.js"
-    }
+    ".": "./src/client.ts",
+    "./schema": "./src/schema.ts",
+    "./readiness": "./src/readiness.ts",
+    "./tasks": "./src/tasks.ts",
+    "./migrate": "./src/migrate.ts"
   },
-  "files": [
-    "dist",
-    "migrations"
-  ]
+  "dependencies": {
+    "@neondatabase/serverless": "1.2.2",
+    "@workspace/config": "workspace:*",
+    "@workspace/contracts": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "drizzle-zod": "0.8.3",
+    "postgres": "4.3.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@workspace/typescript-config": "workspace:*",
+    "drizzle-kit": "0.31.11",
+    "tsx": "4.23.16",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
 }

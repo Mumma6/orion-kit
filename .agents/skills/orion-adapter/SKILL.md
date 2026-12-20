@@ -1,12 +1,11 @@
 ---
-
 name: orion-adapter
-description: Replace Orion email or billing providers, adjust a shared workspace contract or remove a provider dependency while keeping consumers isolated.
+description: Connect or replace a provider in Orion, including Stripe checkout, Better Auth, Trigger.dev, React Email, Resend, Axiom or PostHog.
 ---
 
-Read packages/AGENTS.md and apps/docs/content/customize.md. Identify the owning package and inspect its explicit exports. Inspect the affected graph with pnpm exec turbo run build --filter=app --dry=json.
+Read `apps/docs/src/content/docs/docs/services.md` and the provider package exports.
 
-1. For mail, implement MailTransport and select it in packages/email/src/provider.ts. Prove retries use the original id and leave a failed row pending.
-2. For payments, implement Billing in packages/payment/src/billing.ts. Preserve deletion checks, receipt uniqueness and ownership verification. Rehearse a legacy upgrade. Use synthetic provider responses only.
-3. Keep secrets in server configuration. Update the environment example and operations guide. Verify that web and docs still start without credentials.
-4. Run pnpm check, pnpm test:db, pnpm build and pnpm test:e2e. Report any live provider behavior that remains unverified.
+1. Trace the caller and the SDK transport. Keep public types in contracts, secrets in server configuration and SDK types inside the provider.
+2. Handle missing configuration, timeout, malformed response, retries and duplicate delivery. Use the provider idempotency key consistently. For Stripe verify raw signatures and refresh canonical state under the owner lock.
+3. Stub outbound calls only. Assert the resulting database state, failure signal and absence of personal data from logs. Cover disabled and enabled modes.
+4. Run `pnpm test:integration` and `pnpm check`. Update `.env.example` and the deployment guide. Name the real provider checks still required.

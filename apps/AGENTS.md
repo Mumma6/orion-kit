@@ -1,7 +1,7 @@
-# Application boundaries
+# Application ownership
 
-- Browser code lives in packages/ui/public/client.js. Never expose src, dist or environment files through a static-directory route.
-- Route actions derive the actor from the database session. Keep origin and workspace proof checks in place. Validate the complete input with a strict schema before writing.
-- Place SQL next to the feature that owns it. Bind parameters, include owner predicates on mutations, and use one pg client per transaction.
-- Public responses expose only what the view needs. Keep entitlement fields out of profile input. Server pages render trusted components, and only repository-owned Markdown may supply raw HTML.
-- Add a negative path to tests when changing authorization or payment state.
+- `web/app` is prerendered. Keep essential navigation working with no environment variables. Examples use browser state.
+- `app/app` owns route assembly. Put reusable feature logic in `app/features`. Use Server Components for the initial read, an actor-scoped client cache for interactive data and the shared UI primitives for forms. Check session changes during soft navigation.
+- `api/app` owns HTTP. Compose `http/route.ts` and `http/body.ts` with feature operations. Use `authenticated` for private reads and writes. Keep the Stripe signature check on raw bytes. Return only contract fields and safe errors.
+- `docs/src/content/docs/docs` owns guides. Check relative paths, examples and old URLs on a static build. Never embed actual credentials.
+- Consult the [Tasks walkthrough](docs/src/content/docs/docs/tasks.md) and [deployment checklist](docs/src/content/docs/docs/deployment.md) before changing an interface or environment variable.

@@ -1,0 +1,43 @@
+:root {
+  --sl-color-accent-low: #292250;
+  --sl-color-accent: #7159de;
+  --sl-color-accent-high: #ddd5ff;
+  --sl-font: system-ui, sans-serif;
+  --sl-content-width: 48rem;
+}
+:root[data-theme="light"] {
+  --sl-color-accent-low: #eeeaff;
+  --sl-color-accent: #563bc0;
+  --sl-color-accent-high: #342278;
+}
+.site-title,
+h1,
+h2,
+h3 {
+  letter-spacing: -0.03em;
+}
+.sl-markdown-content pre {
+  border-radius: 0.7rem;
+}
+
+/* Keep the visible label identical to the accessible name. The shortcut is still exposed by aria-keyshortcuts. */
+site-search button[data-open-modal] kbd {
+  display: none !important;
+}
+.sl-markdown-content table:not(:where(.not-content *)) {
+  display: table;
+  table-layout: fixed;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.sl-markdown-content table code {
+  white-space: normal;
+}
+@media (width < 38rem) {
+  .sl-markdown-content table {
+    font-size: 0.875rem;
+  }
+  .sl-markdown-content table :is(th, td) {
+    padding-inline: 0.25rem;
+  }
+}

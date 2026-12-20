@@ -1,1 +1,1 @@
-Follow [the repository guide](../AGENTS.md) and the closest directory instructions. Use [the architecture map](../apps/docs/content/architecture.md) to locate the owning module. Verify behavior through root scripts and synthetic local fixtures. Report any skipped checks.
+Follow [AGENTS.md](../AGENTS.md) and the nearest directory instructions. Read the [package map](../apps/docs/src/content/docs/docs/architecture.md). Use the Tasks slice for an example of a typed request. Verify changes through the root commands with synthetic local data. Record checks that could not run.

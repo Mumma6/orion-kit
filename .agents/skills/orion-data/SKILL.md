@@ -1,12 +1,11 @@
 ---
-
 name: orion-data
-description: Change Orion PostgreSQL migrations, quotas, Stripe delivery or entitlements and test retries and upgrade behavior locally.
+description: Change the Drizzle schema, upgrade a legacy Orion database, or change task ownership, pagination and quotas.
 ---
 
-Read packages/database/migrations/AGENTS.md and apps/docs/content/migration.md. Use the testConfig helper for isolated PostgreSQL fixtures.
+Read `packages/database/migrations/AGENTS.md` and `apps/docs/src/content/docs/docs/database.md`.
 
-- For migration changes test an empty schema, an existing schema with no version table, a conflicting row and a second run. Keep identifiers stable.
-- For quotas force competing writes at the last slot. Check the owner lock precedes the count on the same connection.
-- For Stripe sign the original bytes with a synthetic secret. Stub only SDK calls. Assert the database state, receipt count and effective access after a duplicate, a late event and a thrown provider call. Check checkout return alone grants nothing.
-- Run pnpm test:db and pnpm check. Use apps/docs/content/billing.md for operator recovery steps. Live reconciliation requires a separately authorized target.
+1. Edit `packages/database/src/schema.ts`, then run `pnpm db:generate`. Review generated SQL and commit the new snapshot and journal together.
+2. Run `pnpm setup:local` to migrate both loopback databases. Verify repeated execution, imported IDs, credentials, preferences and billing ownership in `migration.integration.test.ts`.
+3. In `tasks.integration.test.ts` test foreign ownership, stale revisions and concurrent writers at the final free slot. Keep reads lossless for old data.
+4. Run `pnpm test:integration` and `pnpm check`. Document any staged rollout or recovery sequence. Leave remote migrations to a separately authorized operation.

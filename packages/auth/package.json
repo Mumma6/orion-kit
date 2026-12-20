@@ -4,35 +4,25 @@
   "version": "2.0.0",
   "type": "module",
   "scripts": {
-    "build": "esbuild \"src/**/*.ts*\" --outbase=src --outdir=dist --format=esm --platform=node --target=node24 --jsx=automatic",
-    "typecheck": "tsc --noEmit",
-    "lint": "biome lint src"
+    "typecheck": "tsc --noEmit"
+  },
+  "exports": {
+    ".": "./src/index.ts"
   },
   "dependencies": {
     "@workspace/config": "workspace:*",
+    "@workspace/contracts": "workspace:*",
     "@workspace/database": "workspace:*",
     "@workspace/email": "workspace:*",
+    "@workspace/jobs": "workspace:*",
     "bcryptjs": "3.0.3",
     "better-auth": "1.7.31",
-    "pg": "8.23.1",
-    "zod": "4.6.7"
+    "drizzle-orm": "0.45.4"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.11",
     "@types/node": "24.19.5",
-    "@types/pg": "8.23.1",
     "@workspace/typescript-config": "workspace:*",
-    "esbuild": "0.28.2",
-    "typescript": "7.1.2"
-  },
-  "exports": {
-    ".": {
-      "types": "./src/auth.ts",
-      "orion-source": "./src/auth.ts",
-      "default": "./dist/auth.js"
-    }
-  },
-  "files": [
-    "dist"
-  ]
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
 }
