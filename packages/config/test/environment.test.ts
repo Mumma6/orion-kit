@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { captureInbox, apiOrigin, publicLinks, preview } from "../src/public";
-import { serverConfig, telemetry, workerConfig } from "../src/server";
+import { deliveryStatus, serverConfig, telemetry, workerConfig } from "../src/server";
 const hosted = {
   APP_ENV: "production",
   VERCEL_ENV: "production",
@@ -88,4 +88,51 @@ it("disables just the misconfigured sink and identifies it without its token", (
   expect(failures).toEqual(["axiom"]);
   expect(config.posthog?.key).toBe("synthetic");
   expect(config.axiom).toBeUndefined();
+});
+
+it("isolates optional services during requests while keeping deployment checks strict", () => {
+  const reports: string[] = [];
+  const env = {
+    ...hosted,
+    STRIPE_ENABLED: "true",
+    STRIPE_SECRET_KEY: "sk_test_never_live",
+    MAIL_MODE: "resend",
+    TRIGGER_PROJECT_ID: "project",
+  };
+  expect(() => serverConfig(env)).toThrow();
+  const settings = serverConfig(env, (service) => reports.push(service));
+  expect(settings.origin).toBe(hosted.APP_URL);
+  expect(settings.mail).toEqual({ mode: "disabled" });
+  expect(settings.stripe).toBeUndefined();
+  expect(reports.sort()).toEqual(["mail", "stripe"]);
+  expect(() => serverConfig({ ...env, AUTH_SECRET: "" }, () => {})).toThrow(/AUTH_SECRET/);
+  expect(() => serverConfig({ ...env, VERCEL_ENV: "preview" }, () => {})).toThrow();
+});
+
+it("keeps configured email working when an unrelated billing setting is invalid", () => {
+  const env = {
+    ...hosted,
+    STRIPE_ENABLED: "true",
+    MAIL_MODE: "resend",
+    MAIL_FROM: "sender@example.org",
+    RESEND_API_KEY: "re_synthetic",
+  };
+  const reports: string[] = [];
+  expect(serverConfig(env, (name) => reports.push(name)).mail.mode).toBe("resend");
+  expect(reports).toEqual(["stripe"]);
+});
+
+it("distinguishes a restricted sender without exposing credentials or blocking local capture", () => {
+  const env = {
+    ...hosted,
+    MAIL_MODE: "resend",
+    MAIL_FROM: "sender@RESEND.dev",
+    RESEND_API_KEY: "re_synthetic",
+  };
+  expect(deliveryStatus(serverConfig(env).mail)).toBe("restricted");
+  expect(deliveryStatus(serverConfig({ ...env, MAIL_FROM: "sender@myresend.dev" }).mail)).toBe(
+    "configured",
+  );
+  expect(deliveryStatus({ mode: "capture" })).toBe("configured");
+  expect(deliveryStatus({ mode: "disabled" })).toBe("disabled");
 });

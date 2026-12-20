@@ -8,17 +8,17 @@ import { telemetry, serverConfig, type ServerConfig } from "@workspace/config/se
 import { isProblem, problem } from "@workspace/contracts/errors";
 
 type Params = Record<string, string>;
-type Context<P> = {
+type RequestContext<P> = {
   request: Request;
-  db: Database;
   settings: ServerConfig;
   requestId: string;
   params: P;
 };
+type Context<P> = RequestContext<P> & { db: Database };
 type Actor = { id: string; name: string; email: string };
 type Handler<C> = (context: C) => Promise<Response>;
-export function route<P extends Params = Params>(
-  action: Handler<Context<P>>,
+export function requestHandler<P extends Params = Params>(
+  action: (context: RequestContext<P>) => Response | Promise<Response>,
   options: { webhook?: boolean } = {},
 ) {
   return async (request: Request, segment: { params: Promise<P> }) => {
@@ -30,10 +30,10 @@ export function route<P extends Params = Params>(
     try {
       if (process.env.VERCEL_ENV === "preview")
         throw problem(503, "Private services are disabled in previews.");
-      const settings = serverConfig();
-      targets = telemetry(process.env, (sink) =>
-        console.error(JSON.stringify({ requestId, configuration: sink })),
-      );
+      const report = (configuration: string) =>
+        console.error(JSON.stringify({ requestId, configuration }));
+      const settings = serverConfig(process.env, report);
+      targets = telemetry(process.env, report);
       if (
         request.method !== "GET" &&
         !options.webhook &&
@@ -41,9 +41,7 @@ export function route<P extends Params = Params>(
       )
         throw problem(403, "Return to the workspace before submitting.");
       const params = await segment.params;
-      response = await withDatabase(settings.database, (db) =>
-        action({ db, request, settings, requestId, params }),
-      );
+      response = await action({ request, settings, requestId, params });
     } catch (error) {
       const safe = isProblem(error);
       response = Response.json(
@@ -67,6 +65,16 @@ export function route<P extends Params = Params>(
     return response;
   };
 }
+export function route<P extends Params = Params>(
+  action: Handler<Context<P>>,
+  options: { webhook?: boolean } = {},
+) {
+  return requestHandler<P>(
+    (context) => withDatabase(context.settings.database, (db) => action({ ...context, db })),
+    options,
+  );
+}
+
 export function authenticated<P extends Params = Params>(
   action: Handler<Context<P> & { actor: Actor }>,
 ) {

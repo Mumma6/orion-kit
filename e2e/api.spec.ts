@@ -26,6 +26,17 @@ async function register(client: APIRequestContext) {
   return viewer.parse(await profile.json());
 }
 
+test("email configuration exposes only its public status through both origins", async ({
+  request,
+}) => {
+  for (const host of [api, origin + "/api"]) {
+    const response = await request.get(host + "/auth/delivery");
+    expect(response.status()).toBe(200);
+    expect(response.headers()["cache-control"]).toContain("no-store");
+    expect(await response.json()).toEqual({ delivery: "configured" });
+  }
+});
+
 test("the independent API scopes every write and read to the verified account", async () => {
   const client = () => request.newContext({ extraHTTPHeaders: { origin } });
   const first = await client();

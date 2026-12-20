@@ -7,6 +7,7 @@ import {
   type signInInput,
   type signUpInput,
   type verifyInput,
+  emailDelivery,
   inbox,
   success,
   viewer,
@@ -76,6 +77,8 @@ export function createClient({ baseUrl, headers, actor }: Config) {
       verify: (body: z.infer<typeof verifyInput>) => submit("verify", body),
       forgot: (body: z.infer<typeof forgotInput>) => submit("forgot", body),
       reset: (body: z.infer<typeof resetInput>) => submit("reset", body),
+      delivery: (signal?: AbortSignal) =>
+        request("auth/delivery", emailDelivery, "GET", undefined, signal),
       inbox: () => request("auth/inbox", inbox),
     },
     account: {

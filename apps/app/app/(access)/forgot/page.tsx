@@ -1,6 +1,6 @@
-import { CredentialsForm } from "../../../features/session/credentials";
+import { EmailForm } from "../../../features/session/email-form";
 
 export const metadata = { title: "Recover access" };
 export default function Forgot() {
-  return <CredentialsForm mode="forgot" />;
+  return <EmailForm mode="forgot" />;
 }
