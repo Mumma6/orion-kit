@@ -16,7 +16,7 @@
     "@workspace/email": "workspace:*",
     "@workspace/jobs": "workspace:*",
     "bcryptjs": "3.0.3",
-    "better-auth": "1.7.31",
+    "better-auth": "1.7.32",
     "drizzle-orm": "0.45.4"
   },
   "devDependencies": {
