@@ -10,13 +10,13 @@
     "start": "next start -p 3001 -H 127.0.0.1"
   },
   "dependencies": {
-    "@hookform/resolvers": "7.0.24",
+    "@hookform/resolvers": "7.0.27",
     "@tanstack/react-query": "5.108.9",
     "@workspace/client": "workspace:*",
     "@workspace/config": "workspace:*",
     "@workspace/contracts": "workspace:*",
     "@workspace/ui": "workspace:*",
-    "lucide-react": "1.94.0",
+    "lucide-react": "1.96.0",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
